@@ -193,15 +193,14 @@ impl AclService {
         Ok(rows.into_iter().map(|r| r.into()).collect())
     }
 
-    pub async fn check_inherited(
-        &self,
-        check: &PermissionCheck,
-    ) -> Result<bool, sqlx::Error> {
+    pub async fn check_inherited(&self, check: &PermissionCheck) -> Result<bool, sqlx::Error> {
         if self.check_permission(check).await? {
             return Ok(true);
         }
 
-        let resource_ids = self.get_parent_resources(&check.resource_type, check.resource_id).await?;
+        let resource_ids = self
+            .get_parent_resources(&check.resource_type, check.resource_id)
+            .await?;
 
         for (parent_type, parent_id) in resource_ids {
             let parent_check = PermissionCheck {
@@ -247,12 +246,11 @@ impl AclService {
                 struct RepoRow {
                     repo_id: Uuid,
                 }
-                let row = sqlx::query_as::<_, RepoRow>(
-                    r#"SELECT repo_id FROM issues WHERE id = $1"#,
-                )
-                .bind(resource_id)
-                .fetch_optional(&self.pool)
-                .await?;
+                let row =
+                    sqlx::query_as::<_, RepoRow>(r#"SELECT repo_id FROM issues WHERE id = $1"#)
+                        .bind(resource_id)
+                        .fetch_optional(&self.pool)
+                        .await?;
                 if let Some(r) = row {
                     parents.push(("repository".into(), r.repo_id));
                 }

@@ -292,12 +292,14 @@ impl super::DbRepository {
             .map_err(|e| DbError::Database(format!("toggle_star dec: {e}")))?;
             Ok((row.0, false))
         } else {
-            sqlx::query("INSERT INTO repo_stars (user_id, repo_id) VALUES ($1, $2) ON CONFLICT DO NOTHING")
-                .bind(user_id)
-                .bind(repo_id)
-                .execute(&self.pool)
-                .await
-                .map_err(|e| DbError::Database(format!("toggle_star insert: {e}")))?;
+            sqlx::query(
+                "INSERT INTO repo_stars (user_id, repo_id) VALUES ($1, $2) ON CONFLICT DO NOTHING",
+            )
+            .bind(user_id)
+            .bind(repo_id)
+            .execute(&self.pool)
+            .await
+            .map_err(|e| DbError::Database(format!("toggle_star insert: {e}")))?;
             let row: (i64,) = sqlx::query_as(
                 "UPDATE repositories SET stars_count = stars_count + 1, updated_at = NOW() WHERE id = $1 RETURNING stars_count",
             )
@@ -401,5 +403,4 @@ impl super::DbRepository {
         .map_err(|e| DbError::Database(format!("decrement_watchers: {e}")))?;
         Ok(row.0)
     }
-
 }

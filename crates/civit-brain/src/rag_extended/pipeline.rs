@@ -2,8 +2,8 @@
 
 use crate::rag_extended::context::{ContextChunk, ContextConfig};
 use crate::rag_extended::conversation::{ConversationHistory, TokenBudget};
-use serde::{Deserialize, Serialize};
 use parking_lot::RwLock;
+use serde::{Deserialize, Serialize};
 
 /// Query type for routing to appropriate retrieval strategies.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -297,9 +297,7 @@ impl Retriever for KeywordRetriever {
     }
 
     fn add_chunk(&self, chunk: ContextChunk) {
-        self.chunks
-            .write()
-            .push(chunk);
+        self.chunks.write().push(chunk);
     }
 }
 

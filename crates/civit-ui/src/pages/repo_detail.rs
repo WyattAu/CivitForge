@@ -139,7 +139,9 @@ pub fn RepoDetailPage() -> impl IntoView {
                 }
                 _ => {
                     set_watching.set(is_watching);
-                    set_error.set(Some("Failed to toggle watch. Please try again.".to_string()));
+                    set_error.set(Some(
+                        "Failed to toggle watch. Please try again.".to_string(),
+                    ));
                 }
             }
         });

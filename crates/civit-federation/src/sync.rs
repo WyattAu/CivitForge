@@ -75,9 +75,7 @@ impl DagSyncEngine {
 
     pub fn find_sync_path(&self, target: &str) -> Result<Vec<String>> {
         if !self.nodes.contains_key(target) {
-            return Err(FedError(format!(
-                "target node not found: {target}"
-            )));
+            return Err(FedError(format!("target node not found: {target}")));
         }
         if !self.nodes.contains_key(&self.instance_id) {
             return Err(FedError("self node not registered".into()));

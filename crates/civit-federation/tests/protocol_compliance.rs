@@ -7,13 +7,11 @@ use civit_federation::forgefed::{
     ForgeFedActivity, ForgeFedProcessor, IssueState, PRReviewState, PRState,
 };
 use civit_federation::http_signatures::{
-    generate_ed25519_keypair, generate_hmac_key, HttpSignature, HttpSigningConfig,
-    SignatureAlgorithm, SignatureVerifier,
+    HttpSignature, HttpSigningConfig, SignatureAlgorithm, SignatureVerifier,
+    generate_ed25519_keypair, generate_hmac_key,
 };
-use civit_federation::inbox_outbox::{
-    BackoffStrategy, InboxProcessor, OutboxProcessor,
-};
-use civit_federation::webfinger::{resolve_webfinger, Link, WebFingerResponse};
+use civit_federation::inbox_outbox::{BackoffStrategy, InboxProcessor, OutboxProcessor};
+use civit_federation::webfinger::{Link, WebFingerResponse, resolve_webfinger};
 use serde_json::Value;
 use std::collections::HashMap;
 
@@ -21,7 +19,8 @@ use std::collections::HashMap;
 
 fn load_fixture(name: &str) -> Value {
     let path = format!("tests/fixtures/{name}");
-    let content = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("failed to read {path}: {e}"));
+    let content =
+        std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("failed to read {path}: {e}"));
     serde_json::from_str(&content).unwrap_or_else(|e| panic!("failed to parse {path}: {e}"))
 }
 
@@ -245,11 +244,7 @@ fn test_ed25519_sign_and_verify_roundtrip() {
     let (private_key, public_key) = generate_ed25519_keypair();
     let verifier = SignatureVerifier::new();
     let config = HttpSigningConfig {
-        required_headers: vec![
-            "(request-target)".into(),
-            "host".into(),
-            "date".into(),
-        ],
+        required_headers: vec!["(request-target)".into(), "host".into(), "date".into()],
         algorithm: SignatureAlgorithm::Ed25519,
         expires_in_secs: 300,
     };
@@ -261,7 +256,13 @@ fn test_ed25519_sign_and_verify_roundtrip() {
     headers.insert("date".into(), "2025-01-15T10:30:00Z".into());
 
     let sig = verifier
-        .sign_request(&config, &headers, b"{\"type\":\"Create\"}", &private_key, "key-1")
+        .sign_request(
+            &config,
+            &headers,
+            b"{\"type\":\"Create\"}",
+            &private_key,
+            "key-1",
+        )
         .unwrap();
 
     assert!(!sig.signature.is_empty());
@@ -473,9 +474,7 @@ fn test_inbox_receives_and_processes_create() {
     assert!(inbox.receive(federated, "key-create-1".into()));
     assert_eq!(inbox.pending_count(), 1);
 
-    let result = inbox.process_next(|_| {
-        civit_federation::inbox_outbox::ProcessingResult::Success
-    });
+    let result = inbox.process_next(|_| civit_federation::inbox_outbox::ProcessingResult::Success);
     assert!(result.is_none());
     assert!(inbox.is_empty());
 }
@@ -713,7 +712,9 @@ fn test_federation_uri_format() {
 fn test_create_activity_ld_context() {
     let fixture = load_fixture("activitypub_create.json");
     let context = fixture["@context"].as_array().unwrap();
-    assert!(context.contains(&Value::String("https://www.w3.org/ns/activitystreams".into())));
+    assert!(context.contains(&Value::String(
+        "https://www.w3.org/ns/activitystreams".into()
+    )));
     assert!(context.contains(&Value::String("https://forgefed.org/ns".into())));
 }
 
@@ -721,7 +722,9 @@ fn test_create_activity_ld_context() {
 fn test_actor_profile_ld_context() {
     let fixture = load_fixture("actor_profile.json");
     let context = fixture["@context"].as_array().unwrap();
-    assert!(context.contains(&Value::String("https://www.w3.org/ns/activitystreams".into())));
+    assert!(context.contains(&Value::String(
+        "https://www.w3.org/ns/activitystreams".into()
+    )));
     assert!(context.contains(&Value::String("https://w3id.org/security/v1".into())));
 }
 

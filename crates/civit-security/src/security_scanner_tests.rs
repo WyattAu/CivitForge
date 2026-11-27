@@ -35,12 +35,9 @@ fn test_threat_intelligence_with_packages() {
 #[test]
 fn test_threat_intelligence_with_published_at() {
     let pub_date = Utc::now();
-    let threat = ThreatIntelligence::new(
-        "CVE-2024-9999".into(),
-        ThreatSeverity::Medium,
-        "XSS".into(),
-    )
-    .with_published_at(pub_date);
+    let threat =
+        ThreatIntelligence::new("CVE-2024-9999".into(), ThreatSeverity::Medium, "XSS".into())
+            .with_published_at(pub_date);
 
     assert!(threat.published_at.is_some());
 }
@@ -70,7 +67,10 @@ fn test_threat_severity_display_names() {
     assert_eq!(ThreatSeverity::High.display_name(), "High");
     assert_eq!(ThreatSeverity::Medium.display_name(), "Medium");
     assert_eq!(ThreatSeverity::Low.display_name(), "Low");
-    assert_eq!(ThreatSeverity::Informational.display_name(), "Informational");
+    assert_eq!(
+        ThreatSeverity::Informational.display_name(),
+        "Informational"
+    );
 }
 
 #[test]
@@ -174,10 +174,18 @@ fn test_risk_score_calculate() {
     let mut score = RiskScore::new("libc".into(), "repo-1".into());
     let corrs = vec![
         VulnerabilityCorrelation::new(
-            "t1".into(), "d1".into(), "CVE-1".into(), "libc".into(), "2.31".into(),
+            "t1".into(),
+            "d1".into(),
+            "CVE-1".into(),
+            "libc".into(),
+            "2.31".into(),
         ),
         VulnerabilityCorrelation::new(
-            "t2".into(), "d2".into(), "CVE-2".into(), "libc".into(), "2.31".into(),
+            "t2".into(),
+            "d2".into(),
+            "CVE-2".into(),
+            "libc".into(),
+            "2.31".into(),
         ),
     ];
     score.calculate(&corrs);
@@ -330,8 +338,16 @@ fn test_dependency_tree_analyzer_tree_structure() {
 #[test]
 fn test_dependency_tree_analyzer_multi_repo() {
     let mut analyzer = DependencyTreeAnalyzer::new();
-    analyzer.add_node(DependencyTreeNode::new("repo-1".into(), "a".into(), "1.0".into()));
-    analyzer.add_node(DependencyTreeNode::new("repo-2".into(), "b".into(), "1.0".into()));
+    analyzer.add_node(DependencyTreeNode::new(
+        "repo-1".into(),
+        "a".into(),
+        "1.0".into(),
+    ));
+    analyzer.add_node(DependencyTreeNode::new(
+        "repo-2".into(),
+        "b".into(),
+        "1.0".into(),
+    ));
 
     assert_eq!(analyzer.get_nodes_for_repo("repo-1").len(), 1);
     assert_eq!(analyzer.get_nodes_for_repo("repo-2").len(), 1);
@@ -385,10 +401,18 @@ fn test_correlation_engine_low_confidence() {
 fn test_correlation_engine_multiple_threats_for_dependency() {
     let mut engine = VulnerabilityCorrelationEngine::new();
     engine.add_correlation(VulnerabilityCorrelation::new(
-        "t1".into(), "d1".into(), "CVE-1".into(), "pkg".into(), "1.0".into(),
+        "t1".into(),
+        "d1".into(),
+        "CVE-1".into(),
+        "pkg".into(),
+        "1.0".into(),
     ));
     engine.add_correlation(VulnerabilityCorrelation::new(
-        "t2".into(), "d1".into(), "CVE-2".into(), "pkg".into(), "1.0".into(),
+        "t2".into(),
+        "d1".into(),
+        "CVE-2".into(),
+        "pkg".into(),
+        "1.0".into(),
     ));
 
     assert_eq!(engine.get_correlations_for_dependency("d1").len(), 2);
@@ -405,11 +429,13 @@ fn test_risk_scoring_engine_empty() {
 #[test]
 fn test_risk_scoring_engine_calculate_and_get() {
     let mut engine = RiskScoringEngine::new();
-    let corrs = vec![
-        VulnerabilityCorrelation::new(
-            "t1".into(), "d1".into(), "CVE-1".into(), "libc".into(), "2.31".into(),
-        ),
-    ];
+    let corrs = vec![VulnerabilityCorrelation::new(
+        "t1".into(),
+        "d1".into(),
+        "CVE-1".into(),
+        "libc".into(),
+        "2.31".into(),
+    )];
     let score = engine.calculate_score("libc", "repo-1", &corrs);
     assert!(score.overall_score > 0.0);
 
@@ -422,14 +448,26 @@ fn test_risk_scoring_engine_calculate_and_get() {
 fn test_risk_scoring_engine_highest_risk() {
     let mut engine = RiskScoringEngine::new();
     let corrs_low = vec![VulnerabilityCorrelation::new(
-        "t1".into(), "d1".into(), "CVE-1".into(), "low-pkg".into(), "1.0".into(),
+        "t1".into(),
+        "d1".into(),
+        "CVE-1".into(),
+        "low-pkg".into(),
+        "1.0".into(),
     )];
     let corrs_high = vec![
         VulnerabilityCorrelation::new(
-            "t2".into(), "d2".into(), "CVE-CRITICAL".into(), "high-pkg".into(), "1.0".into(),
+            "t2".into(),
+            "d2".into(),
+            "CVE-CRITICAL".into(),
+            "high-pkg".into(),
+            "1.0".into(),
         ),
         VulnerabilityCorrelation::new(
-            "t3".into(), "d3".into(), "CVE-2".into(), "high-pkg".into(), "1.0".into(),
+            "t3".into(),
+            "d3".into(),
+            "CVE-2".into(),
+            "high-pkg".into(),
+            "1.0".into(),
         ),
     ];
 
@@ -445,7 +483,11 @@ fn test_risk_scoring_engine_highest_risk() {
 fn test_risk_scoring_engine_repo_summary() {
     let mut engine = RiskScoringEngine::new();
     let corrs = vec![VulnerabilityCorrelation::new(
-        "t1".into(), "d1".into(), "CVE-1".into(), "pkg".into(), "1.0".into(),
+        "t1".into(),
+        "d1".into(),
+        "CVE-1".into(),
+        "pkg".into(),
+        "1.0".into(),
     )];
     engine.calculate_score("pkg", "repo-1", &corrs);
 

@@ -3,8 +3,8 @@
 use crate::crd::{PipelineRunSpec, PipelineRunStatus, RunPhase};
 use chrono::Utc;
 use dashmap::DashMap;
-use std::collections::VecDeque;
 use parking_lot::Mutex;
+use std::collections::VecDeque;
 use std::time::Duration;
 
 #[derive(Debug, Clone)]

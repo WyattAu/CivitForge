@@ -1,8 +1,8 @@
 #![forbid(unsafe_code)]
 
+use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use parking_lot::Mutex;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LicenseInfo {
@@ -237,15 +237,11 @@ impl LicenseScanner {
     }
 
     pub fn allow_license(&self, spdx_id: &str) {
-        self.allowed_licenses
-            .lock()
-            .push(spdx_id.to_string());
+        self.allowed_licenses.lock().push(spdx_id.to_string());
     }
 
     pub fn deny_license(&self, spdx_id: &str) {
-        self.denied_licenses
-            .lock()
-            .push(spdx_id.to_string());
+        self.denied_licenses.lock().push(spdx_id.to_string());
     }
 
     pub fn scan(&self, results: &[LicenseScanResult]) -> Vec<LicenseViolation> {

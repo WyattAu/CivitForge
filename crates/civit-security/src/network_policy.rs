@@ -58,7 +58,8 @@ struct NetworkPolicyRow {
 
 impl From<NetworkPolicyRow> for NetworkPolicy {
     fn from(row: NetworkPolicyRow) -> Self {
-        let ingress: Vec<NetworkRule> = serde_json::from_value(row.ingress_rules).unwrap_or_default();
+        let ingress: Vec<NetworkRule> =
+            serde_json::from_value(row.ingress_rules).unwrap_or_default();
         let egress: Vec<NetworkRule> = serde_json::from_value(row.egress_rules).unwrap_or_default();
         NetworkPolicy {
             id: row.id,
@@ -81,7 +82,10 @@ impl NetworkPolicyService {
         Self { pool }
     }
 
-    pub async fn create_policy(&self, input: CreateNetworkPolicy) -> Result<NetworkPolicy, sqlx::Error> {
+    pub async fn create_policy(
+        &self,
+        input: CreateNetworkPolicy,
+    ) -> Result<NetworkPolicy, sqlx::Error> {
         let ingress = serde_json::to_value(&input.ingress_rules).unwrap_or_default();
         let egress = serde_json::to_value(&input.egress_rules).unwrap_or_default();
 
@@ -128,8 +132,14 @@ impl NetworkPolicyService {
         id: Uuid,
         input: UpdateNetworkPolicy,
     ) -> Result<NetworkPolicy, sqlx::Error> {
-        let ingress = input.ingress_rules.as_ref().and_then(|r| serde_json::to_value(r).ok());
-        let egress = input.egress_rules.as_ref().and_then(|r| serde_json::to_value(r).ok());
+        let ingress = input
+            .ingress_rules
+            .as_ref()
+            .and_then(|r| serde_json::to_value(r).ok());
+        let egress = input
+            .egress_rules
+            .as_ref()
+            .and_then(|r| serde_json::to_value(r).ok());
 
         let row = sqlx::query_as::<_, NetworkPolicyRow>(
             r#"UPDATE network_policies SET
@@ -207,22 +217,16 @@ impl NetworkPolicyService {
         self.matches_rule(rules, dest_ip, port, protocol)
     }
 
-    fn matches_rule(
-        &self,
-        rules: &serde_json::Value,
-        ip: &str,
-        port: u16,
-        protocol: &str,
-    ) -> bool {
+    fn matches_rule(&self, rules: &serde_json::Value, ip: &str, port: u16, protocol: &str) -> bool {
         if let Some(arr) = rules.as_array() {
             for rule_val in arr {
                 if let Ok(rule) = serde_json::from_value::<NetworkRule>(rule_val.clone())
                     && rule.protocol == protocol
-                        && rule.ports.contains(&port)
-                        && (rule.sources.is_empty() || rule.sources.iter().any(|s| s == ip || s == "*"))
-                    {
-                        return true;
-                    }
+                    && rule.ports.contains(&port)
+                    && (rule.sources.is_empty() || rule.sources.iter().any(|s| s == ip || s == "*"))
+                {
+                    return true;
+                }
             }
         }
         false

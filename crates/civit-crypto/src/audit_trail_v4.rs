@@ -162,11 +162,7 @@ impl AuditTrailV4 {
             .collect()
     }
 
-    pub fn compute_risk_score(
-        event_type: &str,
-        action: &str,
-        details: &serde_json::Value,
-    ) -> u32 {
+    pub fn compute_risk_score(event_type: &str, action: &str, details: &serde_json::Value) -> u32 {
         let mut score = 0u32;
 
         match event_type {
@@ -238,8 +234,14 @@ impl AuditTrailV4 {
         let analytics = self.compute_analytics();
 
         report.push_str(&format!("Total Events: {}\n", analytics.total_events));
-        report.push_str(&format!("Avg Risk Score: {:.1}\n", analytics.avg_risk_score));
-        report.push_str(&format!("High Risk Events: {}\n", analytics.high_risk_events));
+        report.push_str(&format!(
+            "Avg Risk Score: {:.1}\n",
+            analytics.avg_risk_score
+        ));
+        report.push_str(&format!(
+            "High Risk Events: {}\n",
+            analytics.high_risk_events
+        ));
         report.push('\n');
 
         report.push_str("Events by Type:\n");
@@ -285,9 +287,7 @@ impl AuditTrailV4 {
         let anomalies: Vec<AnomalyDetection> = self
             .anomalies
             .iter()
-            .filter(|a| {
-                events.iter().any(|e| e.id == a.entry_id)
-            })
+            .filter(|a| events.iter().any(|e| e.id == a.entry_id))
             .cloned()
             .collect();
 
@@ -317,9 +317,7 @@ impl AuditTrailV4 {
         let mut high_risk = 0u64;
 
         for entry in &self.entries {
-            *events_by_type
-                .entry(entry.event_type.clone())
-                .or_default() += 1;
+            *events_by_type.entry(entry.event_type.clone()).or_default() += 1;
 
             let level = RiskLevel::from_score(entry.risk_score);
             *events_by_risk_level.entry(level).or_default() += 1;

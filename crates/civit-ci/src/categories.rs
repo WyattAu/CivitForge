@@ -102,13 +102,11 @@ pub async fn get_category(
     pool: &sqlx::PgPool,
     category_id: Uuid,
 ) -> std::result::Result<Option<ActionCategoryResponse>, sqlx::Error> {
-    sqlx::query_as::<_, ActionCategoryRow>(
-        "SELECT * FROM pipeline_action_categories WHERE id = $1",
-    )
-    .bind(category_id)
-    .fetch_optional(pool)
-    .await
-    .map(|r| r.map(|r| r.into()))
+    sqlx::query_as::<_, ActionCategoryRow>("SELECT * FROM pipeline_action_categories WHERE id = $1")
+        .bind(category_id)
+        .fetch_optional(pool)
+        .await
+        .map(|r| r.map(|r| r.into()))
 }
 
 /// Update an action category.

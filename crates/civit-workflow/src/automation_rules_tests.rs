@@ -1,8 +1,8 @@
 #![cfg(test)]
 
 use super::automation_rules::*;
-use civit_types::ExecutionResult;
 use chrono::Utc;
+use civit_types::ExecutionResult;
 use uuid::Uuid;
 
 // --- AutomationRule ---

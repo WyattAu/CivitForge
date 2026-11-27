@@ -871,7 +871,8 @@ pub fn AdminPage() -> impl IntoView {
                 Ok(resp) if resp.status().is_success() => {
                     match resp.json::<LicenseReportData>().await {
                         Ok(data) => set_license_report.set(Some(data)),
-                        Err(_) => set_license_error.set(Some("Failed to load license report.".to_string())),
+                        Err(_) => set_license_error
+                            .set(Some("Failed to load license report.".to_string())),
                     }
                 }
                 Ok(_) => set_license_error.set(Some("Failed to load license report.".to_string())),
@@ -905,7 +906,8 @@ pub fn AdminPage() -> impl IntoView {
                             web_sys::BlobPropertyBag::new().type_("text/csv"),
                         )
                         .expect("operation should succeed");
-                        let url = web_sys::Url::create_object_url_with_blob(&blob).unwrap_or_default();
+                        let url =
+                            web_sys::Url::create_object_url_with_blob(&blob).unwrap_or_default();
                         let _ = web_sys::window()
                             .expect("operation should succeed")
                             .document()

@@ -270,7 +270,11 @@ fn tokenize(
                     if source[i..].starts_with('\n') {
                         current_line += 1;
                     }
-                    i += source[i..].chars().next().expect("non-empty string").len_utf8();
+                    i += source[i..]
+                        .chars()
+                        .next()
+                        .expect("non-empty string")
+                        .len_utf8();
                 }
                 tokens.push(Token {
                     kind: TokenKind::Whitespace,
@@ -418,7 +422,11 @@ fn tokenize(
         if is_word_char(ch) {
             let start = i;
             while i < len && source[i..].chars().next().is_some_and(is_word_char) {
-                i += source[i..].chars().next().expect("non-empty string").len_utf8();
+                i += source[i..]
+                    .chars()
+                    .next()
+                    .expect("non-empty string")
+                    .len_utf8();
             }
             let word = &source[start..i];
 

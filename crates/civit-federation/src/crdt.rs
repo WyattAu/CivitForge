@@ -295,9 +295,7 @@ impl<T: Hash + Eq + Clone + Ord> AddWinsSet<T> {
     /// Check if an element is present (add wins: present if add_tags > remove_tags for any tag).
     pub fn contains(&self, element: &T) -> bool {
         match (self.adds.get(element), self.removes.get(element)) {
-            (Some(adds), Some(removes)) => {
-                adds.iter().any(|t| !removes.contains(t))
-            }
+            (Some(adds), Some(removes)) => adds.iter().any(|t| !removes.contains(t)),
             (Some(_), None) => true,
             _ => false,
         }

@@ -1,7 +1,7 @@
 #![forbid(unsafe_code)]
 
-use serde::{Deserialize, Serialize};
 use parking_lot::Mutex;
+use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct BlockFetchRequest {
@@ -53,10 +53,7 @@ impl OnDemandFetcher {
     }
 
     pub fn invalidate_cached(&self, block_id: &str) -> bool {
-        self.cache
-            .lock()
-            .remove(block_id)
-            .is_some()
+        self.cache.lock().remove(block_id).is_some()
     }
 }
 

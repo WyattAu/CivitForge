@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
 
+use parking_lot::RwLock;
 use ring::{
     aead, hmac,
     rand::SecureRandom,
@@ -7,7 +8,6 @@ use ring::{
 };
 use std::collections::HashMap;
 use std::fmt;
-use parking_lot::RwLock;
 use std::time::Duration;
 use tracing::warn;
 

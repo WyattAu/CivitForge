@@ -3,6 +3,7 @@
 pub mod archive;
 pub mod blame;
 pub mod diff;
+pub mod generation;
 pub mod graph;
 pub mod operations;
 pub mod tree;

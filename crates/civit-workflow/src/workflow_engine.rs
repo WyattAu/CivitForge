@@ -6,11 +6,19 @@
 //! conditional execution, step execution, run tracking, and error handling.
 
 use chrono::{DateTime, Utc};
+use civit_db::models::{
+    WorkflowBranchV20, WorkflowTemplateReviewV7, WorkflowTemplateReviewV9,
+    WorkflowTemplateReviewV10, WorkflowTemplateReviewV11, WorkflowTemplateReviewV12,
+    WorkflowTemplateReviewV13, WorkflowTemplateReviewV14, WorkflowTemplateReviewV15,
+    WorkflowTemplateReviewV16, WorkflowTemplateReviewV17, WorkflowTemplateReviewV18,
+    WorkflowTemplateV8, WorkflowTemplateV10, WorkflowTemplateV11, WorkflowTemplateV12,
+    WorkflowTemplateV13, WorkflowTemplateV14, WorkflowTemplateV15, WorkflowTemplateV16,
+    WorkflowTemplateV17, WorkflowTemplateV18, WorkflowTemplateV19, WorkflowVersionControlV20,
+};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 use std::str::FromStr;
 use uuid::Uuid;
-use civit_db::models::{WorkflowTemplateV8, WorkflowTemplateReviewV7, WorkflowTemplateV10, WorkflowTemplateReviewV9, WorkflowTemplateV11, WorkflowTemplateReviewV10, WorkflowTemplateV12, WorkflowTemplateReviewV11, WorkflowTemplateV13, WorkflowTemplateReviewV12, WorkflowTemplateV14, WorkflowTemplateReviewV13, WorkflowTemplateV15, WorkflowTemplateReviewV14, WorkflowTemplateV16, WorkflowTemplateReviewV15, WorkflowTemplateV17, WorkflowTemplateReviewV16, WorkflowTemplateV18, WorkflowTemplateReviewV17, WorkflowTemplateV19, WorkflowTemplateReviewV18, WorkflowVersionControlV20, WorkflowBranchV20};
 
 use civit_types::RunStatus;
 
@@ -1271,7 +1279,11 @@ impl WorkflowService {
         Ok(row.into())
     }
 
-    pub async fn complete_run(&self, run_id: Uuid, status: RunStatus) -> Result<WorkflowRun, sqlx::Error> {
+    pub async fn complete_run(
+        &self,
+        run_id: Uuid,
+        status: RunStatus,
+    ) -> Result<WorkflowRun, sqlx::Error> {
         let row = sqlx::query_as::<_, WorkflowRunRow>(
             r#"UPDATE workflow_runs SET status = $2, completed_at = NOW()
              WHERE id = $1
@@ -1350,16 +1362,17 @@ impl WorkflowService {
         .fetch_one(&self.pool)
         .await?;
 
-        let steps = wf_row.steps.as_array().ok_or_else(|| {
-            sqlx::Error::ColumnDecode {
+        let steps = wf_row
+            .steps
+            .as_array()
+            .ok_or_else(|| sqlx::Error::ColumnDecode {
                 index: "steps".into(),
                 source: "invalid steps JSON".into(),
-            }
-        })?;
+            })?;
 
-        let step = steps.get(step_index as usize).ok_or_else(|| {
-            sqlx::Error::RowNotFound
-        })?;
+        let step = steps
+            .get(step_index as usize)
+            .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let status = RunStatus::Completed;
         let output = Some(serde_json::json!({
@@ -1495,10 +1508,9 @@ impl WorkflowService {
                 }
             }
 
-            if all_match
-                && let Some(wf) = self.get_workflow(trigger.workflow_id).await? {
-                    matched.push((wf, trigger));
-                }
+            if all_match && let Some(wf) = self.get_workflow(trigger.workflow_id).await? {
+                matched.push((wf, trigger));
+            }
         }
 
         Ok(matched)
@@ -1682,8 +1694,14 @@ impl WorkflowService {
             let run = self.start_run(workflow.id).await?;
             let action_results = self.execute_action_chain(workflow.id, context).await?;
 
-            let all_success = action_results.iter().all(|r| r.status == RunStatus::Completed || r.status == RunStatus::Skipped);
-            let final_status = if all_success { RunStatus::Completed } else { RunStatus::Failed };
+            let all_success = action_results
+                .iter()
+                .all(|r| r.status == RunStatus::Completed || r.status == RunStatus::Skipped);
+            let final_status = if all_success {
+                RunStatus::Completed
+            } else {
+                RunStatus::Failed
+            };
             let _ = self.complete_run(run.id, final_status).await?;
 
             all_results.push((run, action_results));
@@ -1841,7 +1859,10 @@ impl WorkflowService {
         Ok(row.count.unwrap_or(0))
     }
 
-    pub async fn get_popular_templates(&self, limit: i64) -> Result<Vec<WorkflowTemplate>, sqlx::Error> {
+    pub async fn get_popular_templates(
+        &self,
+        limit: i64,
+    ) -> Result<Vec<WorkflowTemplate>, sqlx::Error> {
         let rows = sqlx::query_as::<_, WorkflowTemplateRow>(
             r#"SELECT id, name, description, template_type, config, is_public, author_id, usage_count, created_at
              FROM workflow_templates WHERE is_public = true
@@ -1860,7 +1881,9 @@ impl WorkflowService {
         user_id: Uuid,
         workflow_name: Option<&str>,
     ) -> Result<Workflow, sqlx::Error> {
-        let template = self.get_template(template_id).await?
+        let template = self
+            .get_template(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let name = workflow_name.unwrap_or(&template.name);
@@ -1868,7 +1891,9 @@ impl WorkflowService {
         let create_input = CreateWorkflow {
             name: name.to_string(),
             description: Some(template.description.clone()),
-            trigger_type: template.config.get("trigger_type")
+            trigger_type: template
+                .config
+                .get("trigger_type")
                 .and_then(|v| v.as_str())
                 .unwrap_or("manual")
                 .to_string(),
@@ -1905,10 +1930,7 @@ impl WorkflowService {
         Ok(row.into())
     }
 
-    pub async fn get_execution(
-        &self,
-        id: Uuid,
-    ) -> Result<Option<WorkflowExecution>, sqlx::Error> {
+    pub async fn get_execution(&self, id: Uuid) -> Result<Option<WorkflowExecution>, sqlx::Error> {
         let row = sqlx::query_as::<_, WorkflowExecutionRow>(
             r#"SELECT id, workflow_id, trigger_id, status, input, output, started_at, completed_at
              FROM workflow_executions WHERE id = $1"#,
@@ -2031,52 +2053,66 @@ impl WorkflowService {
         trigger_id: Option<Uuid>,
         context: &serde_json::Value,
     ) -> Result<(WorkflowExecution, Vec<WorkflowExecutionStep>), sqlx::Error> {
-        let execution = self.create_execution(CreateWorkflowExecution {
-            workflow_id,
-            trigger_id,
-            input: Some(context.clone()),
-        }).await?;
+        let execution = self
+            .create_execution(CreateWorkflowExecution {
+                workflow_id,
+                trigger_id,
+                input: Some(context.clone()),
+            })
+            .await?;
 
         let actions = self.list_enabled_actions(workflow_id).await?;
         let mut steps = Vec::new();
 
         for action in &actions {
-            let step = self.add_execution_step(
-                execution.id,
-                action.id,
-                Some(serde_json::json!({
-                    "action_type": action.action_type,
-                    "action_config": action.action_config,
-                })),
-            ).await?;
+            let step = self
+                .add_execution_step(
+                    execution.id,
+                    action.id,
+                    Some(serde_json::json!({
+                        "action_type": action.action_type,
+                        "action_config": action.action_config,
+                    })),
+                )
+                .await?;
 
             let should_execute = self.evaluate_action_conditions(&action.action_config, context);
 
             if !should_execute {
-                let completed_step = self.complete_execution_step(
-                    step.id,
-                    RunStatus::Skipped,
-                    Some(serde_json::json!({"reason": "condition_not_met"})),
-                    None,
-                ).await?;
+                let completed_step = self
+                    .complete_execution_step(
+                        step.id,
+                        RunStatus::Skipped,
+                        Some(serde_json::json!({"reason": "condition_not_met"})),
+                        None,
+                    )
+                    .await?;
                 steps.push(completed_step);
                 continue;
             }
 
-            let completed_step = self.complete_execution_step(
-                step.id,
-                RunStatus::Completed,
-                Some(serde_json::json!({
-                    "action_type": action.action_type,
-                    "result": "executed"
-                })),
-                None,
-            ).await?;
+            let completed_step = self
+                .complete_execution_step(
+                    step.id,
+                    RunStatus::Completed,
+                    Some(serde_json::json!({
+                        "action_type": action.action_type,
+                        "result": "executed"
+                    })),
+                    None,
+                )
+                .await?;
             steps.push(completed_step);
         }
 
-        let all_success = steps.iter().all(|s| s.status == RunStatus::Completed || s.status == RunStatus::Skipped);
-        let final_status = if all_success { RunStatus::Completed } else { RunStatus::Failed };
+        let all_success = steps
+            .iter()
+            .all(|s| s.status == RunStatus::Completed || s.status == RunStatus::Skipped);
+        let final_status = if all_success {
+            RunStatus::Completed
+        } else {
+            RunStatus::Failed
+        };
 
         let final_output = serde_json::json!({
             "total_steps": steps.len(),
@@ -2085,11 +2121,9 @@ impl WorkflowService {
             "failed_steps": steps.iter().filter(|s| s.status == RunStatus::Failed).count(),
         });
 
-        let execution = self.update_execution_status(
-            execution.id,
-            final_status,
-            Some(final_output),
-        ).await?;
+        let execution = self
+            .update_execution_status(execution.id, final_status, Some(final_output))
+            .await?;
 
         Ok((execution, steps))
     }
@@ -2141,21 +2175,25 @@ impl WorkflowService {
         &self,
         execution_id: Uuid,
     ) -> Result<WorkflowExecution, sqlx::Error> {
-        self.update_execution_status(execution_id, RunStatus::Cancelled, None).await
+        self.update_execution_status(execution_id, RunStatus::Cancelled, None)
+            .await
     }
 
     pub async fn retry_execution(
         &self,
         execution_id: Uuid,
     ) -> Result<WorkflowExecution, sqlx::Error> {
-        let execution = self.get_execution(execution_id).await?
+        let execution = self
+            .get_execution(execution_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         self.create_execution(CreateWorkflowExecution {
             workflow_id: execution.workflow_id,
             trigger_id: execution.trigger_id,
             input: Some(execution.input),
-        }).await
+        })
+        .await
     }
 
     // --- V5: Template Reviews, Ratings, Recommendations, Analytics, Marketplace ---
@@ -2181,7 +2219,10 @@ impl WorkflowService {
         Ok(row.into())
     }
 
-    pub async fn get_template_v2(&self, id: Uuid) -> Result<Option<WorkflowTemplateV2>, sqlx::Error> {
+    pub async fn get_template_v2(
+        &self,
+        id: Uuid,
+    ) -> Result<Option<WorkflowTemplateV2>, sqlx::Error> {
         let row = sqlx::query_as::<_, WorkflowTemplateV2Row>(
             r#"SELECT id, name, description, template_type, config, is_public, author_id, usage_count, rating, created_at
              FROM workflow_templates_v2 WHERE id = $1"#,
@@ -2380,7 +2421,9 @@ impl WorkflowService {
         &self,
         template_id: Uuid,
     ) -> Result<Vec<WorkflowTemplateRecommendation>, sqlx::Error> {
-        let template = self.get_template_v2(template_id).await?
+        let template = self
+            .get_template_v2(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let analytics = self.get_template_v2_analytics(template_id).await?;
@@ -2460,7 +2503,9 @@ impl WorkflowService {
         user_id: Uuid,
         workflow_name: Option<&str>,
     ) -> Result<Workflow, sqlx::Error> {
-        let template = self.get_template_v2(template_id).await?
+        let template = self
+            .get_template_v2(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let name = workflow_name.unwrap_or(&template.name);
@@ -2468,7 +2513,9 @@ impl WorkflowService {
         let create_input = CreateWorkflow {
             name: name.to_string(),
             description: Some(template.description.clone()),
-            trigger_type: template.config.get("trigger_type")
+            trigger_type: template
+                .config
+                .get("trigger_type")
                 .and_then(|v| v.as_str())
                 .unwrap_or("manual")
                 .to_string(),
@@ -2507,7 +2554,10 @@ impl WorkflowService {
         Ok(row.into())
     }
 
-    pub async fn get_template_v3(&self, id: Uuid) -> Result<Option<WorkflowTemplateV3>, sqlx::Error> {
+    pub async fn get_template_v3(
+        &self,
+        id: Uuid,
+    ) -> Result<Option<WorkflowTemplateV3>, sqlx::Error> {
         let row = sqlx::query_as::<_, WorkflowTemplateV3Row>(
             r#"SELECT id, name, description, template_type, config, is_public, author_id, usage_count, rating, created_at
              FROM workflow_templates_v3 WHERE id = $1"#,
@@ -2721,7 +2771,9 @@ impl WorkflowService {
         &self,
         template_id: Uuid,
     ) -> Result<Vec<WorkflowTemplateRecommendation>, sqlx::Error> {
-        let template = self.get_template_v3(template_id).await?
+        let template = self
+            .get_template_v3(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let analytics = self.get_template_v3_analytics(template_id).await?;
@@ -2801,7 +2853,9 @@ impl WorkflowService {
         user_id: Uuid,
         workflow_name: Option<&str>,
     ) -> Result<Workflow, sqlx::Error> {
-        let template = self.get_template_v3(template_id).await?
+        let template = self
+            .get_template_v3(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let name = workflow_name.unwrap_or(&template.name);
@@ -2809,7 +2863,9 @@ impl WorkflowService {
         let create_input = CreateWorkflow {
             name: name.to_string(),
             description: Some(template.description.clone()),
-            trigger_type: template.config.get("trigger_type")
+            trigger_type: template
+                .config
+                .get("trigger_type")
                 .and_then(|v| v.as_str())
                 .unwrap_or("manual")
                 .to_string(),
@@ -2848,7 +2904,10 @@ impl WorkflowService {
         Ok(row.into())
     }
 
-    pub async fn get_template_v4(&self, id: Uuid) -> Result<Option<WorkflowTemplateV4>, sqlx::Error> {
+    pub async fn get_template_v4(
+        &self,
+        id: Uuid,
+    ) -> Result<Option<WorkflowTemplateV4>, sqlx::Error> {
         let row = sqlx::query_as::<_, WorkflowTemplateV4Row>(
             r#"SELECT id, name, description, template_type, config, is_public, author_id, usage_count, rating, created_at
              FROM workflow_templates_v4 WHERE id = $1"#,
@@ -3062,7 +3121,9 @@ impl WorkflowService {
         &self,
         template_id: Uuid,
     ) -> Result<Vec<WorkflowTemplateRecommendation>, sqlx::Error> {
-        let template = self.get_template_v4(template_id).await?
+        let template = self
+            .get_template_v4(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let analytics = self.get_template_v4_analytics(template_id).await?;
@@ -3142,7 +3203,9 @@ impl WorkflowService {
         user_id: Uuid,
         workflow_name: Option<&str>,
     ) -> Result<Workflow, sqlx::Error> {
-        let template = self.get_template_v4(template_id).await?
+        let template = self
+            .get_template_v4(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let name = workflow_name.unwrap_or(&template.name);
@@ -3150,7 +3213,9 @@ impl WorkflowService {
         let create_input = CreateWorkflow {
             name: name.to_string(),
             description: Some(template.description.clone()),
-            trigger_type: template.config.get("trigger_type")
+            trigger_type: template
+                .config
+                .get("trigger_type")
                 .and_then(|v| v.as_str())
                 .unwrap_or("manual")
                 .to_string(),
@@ -3189,7 +3254,10 @@ impl WorkflowService {
         Ok(row.into())
     }
 
-    pub async fn get_template_v5(&self, id: Uuid) -> Result<Option<WorkflowTemplateV5>, sqlx::Error> {
+    pub async fn get_template_v5(
+        &self,
+        id: Uuid,
+    ) -> Result<Option<WorkflowTemplateV5>, sqlx::Error> {
         let row = sqlx::query_as::<_, WorkflowTemplateV5Row>(
             r#"SELECT id, name, description, template_type, config, is_public, author_id, usage_count, rating, created_at
              FROM workflow_templates_v5 WHERE id = $1"#,
@@ -3403,7 +3471,9 @@ impl WorkflowService {
         &self,
         template_id: Uuid,
     ) -> Result<Vec<WorkflowTemplateRecommendation>, sqlx::Error> {
-        let template = self.get_template_v5(template_id).await?
+        let template = self
+            .get_template_v5(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let analytics = self.get_template_v5_analytics(template_id).await?;
@@ -3483,7 +3553,9 @@ impl WorkflowService {
         user_id: Uuid,
         workflow_name: Option<&str>,
     ) -> Result<Workflow, sqlx::Error> {
-        let template = self.get_template_v5(template_id).await?
+        let template = self
+            .get_template_v5(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let name = workflow_name.unwrap_or(&template.name);
@@ -3491,7 +3563,9 @@ impl WorkflowService {
         let create_input = CreateWorkflow {
             name: name.to_string(),
             description: Some(template.description.clone()),
-            trigger_type: template.config.get("trigger_type")
+            trigger_type: template
+                .config
+                .get("trigger_type")
                 .and_then(|v| v.as_str())
                 .unwrap_or("manual")
                 .to_string(),
@@ -3530,7 +3604,10 @@ impl WorkflowService {
         Ok(row.into())
     }
 
-    pub async fn get_template_v6(&self, id: Uuid) -> Result<Option<WorkflowTemplateV6>, sqlx::Error> {
+    pub async fn get_template_v6(
+        &self,
+        id: Uuid,
+    ) -> Result<Option<WorkflowTemplateV6>, sqlx::Error> {
         let row = sqlx::query_as::<_, WorkflowTemplateV6Row>(
             r#"SELECT id, name, description, template_type, config, is_public, author_id, usage_count, rating, created_at
              FROM workflow_templates_v6 WHERE id = $1"#,
@@ -3744,7 +3821,9 @@ impl WorkflowService {
         &self,
         template_id: Uuid,
     ) -> Result<Vec<WorkflowTemplateRecommendation>, sqlx::Error> {
-        let template = self.get_template_v6(template_id).await?
+        let template = self
+            .get_template_v6(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let analytics = self.get_template_v6_analytics(template_id).await?;
@@ -3824,7 +3903,9 @@ impl WorkflowService {
         user_id: Uuid,
         workflow_name: Option<&str>,
     ) -> Result<Workflow, sqlx::Error> {
-        let template = self.get_template_v6(template_id).await?
+        let template = self
+            .get_template_v6(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let name = workflow_name.unwrap_or(&template.name);
@@ -3832,7 +3913,9 @@ impl WorkflowService {
         let create_input = CreateWorkflow {
             name: name.to_string(),
             description: Some(template.description.clone()),
-            trigger_type: template.config.get("trigger_type")
+            trigger_type: template
+                .config
+                .get("trigger_type")
                 .and_then(|v| v.as_str())
                 .unwrap_or("manual")
                 .to_string(),
@@ -3871,7 +3954,10 @@ impl WorkflowService {
         Ok(row.into())
     }
 
-    pub async fn get_template_v7(&self, id: Uuid) -> Result<Option<WorkflowTemplateV7>, sqlx::Error> {
+    pub async fn get_template_v7(
+        &self,
+        id: Uuid,
+    ) -> Result<Option<WorkflowTemplateV7>, sqlx::Error> {
         let row = sqlx::query_as::<_, WorkflowTemplateV7Row>(
             r#"SELECT id, name, description, template_type, config, is_public, author_id, usage_count, rating, created_at
              FROM workflow_templates_v7 WHERE id = $1"#,
@@ -4085,7 +4171,9 @@ impl WorkflowService {
         &self,
         template_id: Uuid,
     ) -> Result<Vec<WorkflowTemplateRecommendation>, sqlx::Error> {
-        let template = self.get_template_v7(template_id).await?
+        let template = self
+            .get_template_v7(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let analytics = self.get_template_v7_analytics(template_id).await?;
@@ -4165,7 +4253,9 @@ impl WorkflowService {
         user_id: Uuid,
         workflow_name: Option<&str>,
     ) -> Result<Workflow, sqlx::Error> {
-        let template = self.get_template_v7(template_id).await?
+        let template = self
+            .get_template_v7(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let name = workflow_name.unwrap_or(&template.name);
@@ -4173,7 +4263,9 @@ impl WorkflowService {
         let create_input = CreateWorkflow {
             name: name.to_string(),
             description: Some(template.description.clone()),
-            trigger_type: template.config.get("trigger_type")
+            trigger_type: template
+                .config
+                .get("trigger_type")
                 .and_then(|v| v.as_str())
                 .unwrap_or("manual")
                 .to_string(),
@@ -4212,7 +4304,10 @@ impl WorkflowService {
         Ok(row.into())
     }
 
-    pub async fn get_template_v8(&self, id: Uuid) -> Result<Option<WorkflowTemplateV8>, sqlx::Error> {
+    pub async fn get_template_v8(
+        &self,
+        id: Uuid,
+    ) -> Result<Option<WorkflowTemplateV8>, sqlx::Error> {
         let row = sqlx::query_as::<_, WorkflowTemplateV8Row>(
             r#"SELECT id, name, description, template_type, config, is_public, author_id, usage_count, rating, created_at
              FROM workflow_templates_v8 WHERE id = $1"#,
@@ -4426,7 +4521,9 @@ impl WorkflowService {
         &self,
         template_id: Uuid,
     ) -> Result<Vec<WorkflowTemplateRecommendation>, sqlx::Error> {
-        let template = self.get_template_v8(template_id).await?
+        let template = self
+            .get_template_v8(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let analytics = self.get_template_v8_analytics(template_id).await?;
@@ -4506,7 +4603,9 @@ impl WorkflowService {
         user_id: Uuid,
         workflow_name: Option<&str>,
     ) -> Result<Workflow, sqlx::Error> {
-        let template = self.get_template_v8(template_id).await?
+        let template = self
+            .get_template_v8(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let name = workflow_name.unwrap_or(&template.name);
@@ -4514,7 +4613,9 @@ impl WorkflowService {
         let create_input = CreateWorkflow {
             name: name.to_string(),
             description: Some(template.description.clone()),
-            trigger_type: template.config.get("trigger_type")
+            trigger_type: template
+                .config
+                .get("trigger_type")
                 .and_then(|v| v.as_str())
                 .unwrap_or("manual")
                 .to_string(),
@@ -4553,7 +4654,10 @@ impl WorkflowService {
         Ok(row.into())
     }
 
-    pub async fn get_template_v9(&self, id: Uuid) -> Result<Option<WorkflowTemplateV8>, sqlx::Error> {
+    pub async fn get_template_v9(
+        &self,
+        id: Uuid,
+    ) -> Result<Option<WorkflowTemplateV8>, sqlx::Error> {
         let row = sqlx::query_as::<_, WorkflowTemplateV8Row>(
             r#"SELECT id, name, description, template_type, config, is_public, author_id, usage_count, rating, created_at
              FROM workflow_templates_v9 WHERE id = $1"#,
@@ -4767,7 +4871,9 @@ impl WorkflowService {
         &self,
         template_id: Uuid,
     ) -> Result<Vec<WorkflowTemplateRecommendation>, sqlx::Error> {
-        let template = self.get_template_v9(template_id).await?
+        let template = self
+            .get_template_v9(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let analytics = self.get_template_v9_analytics(template_id).await?;
@@ -4847,7 +4953,9 @@ impl WorkflowService {
         user_id: Uuid,
         workflow_name: Option<&str>,
     ) -> Result<Workflow, sqlx::Error> {
-        let template = self.get_template_v9(template_id).await?
+        let template = self
+            .get_template_v9(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let name = workflow_name.unwrap_or(&template.name);
@@ -4855,7 +4963,9 @@ impl WorkflowService {
         let create_input = CreateWorkflow {
             name: name.to_string(),
             description: Some(template.description.clone()),
-            trigger_type: template.config.get("trigger_type")
+            trigger_type: template
+                .config
+                .get("trigger_type")
                 .and_then(|v| v.as_str())
                 .unwrap_or("manual")
                 .to_string(),
@@ -4894,7 +5004,10 @@ impl WorkflowService {
         Ok(row.into())
     }
 
-    pub async fn get_template_v10(&self, id: Uuid) -> Result<Option<WorkflowTemplateV10>, sqlx::Error> {
+    pub async fn get_template_v10(
+        &self,
+        id: Uuid,
+    ) -> Result<Option<WorkflowTemplateV10>, sqlx::Error> {
         let row = sqlx::query_as::<_, WorkflowTemplateV10Row>(
             r#"SELECT id, name, description, template_type, config, is_public, author_id, usage_count, rating, created_at
              FROM workflow_templates_v10 WHERE id = $1"#,
@@ -5066,10 +5179,12 @@ impl WorkflowService {
         template_id: Uuid,
         _user_id: Uuid,
     ) -> Result<(), sqlx::Error> {
-        sqlx::query("UPDATE workflow_templates_v10 SET usage_count = usage_count + 1 WHERE id = $1")
-            .bind(template_id)
-            .execute(&self.pool)
-            .await?;
+        sqlx::query(
+            "UPDATE workflow_templates_v10 SET usage_count = usage_count + 1 WHERE id = $1",
+        )
+        .bind(template_id)
+        .execute(&self.pool)
+        .await?;
 
         Ok(())
     }
@@ -5108,7 +5223,9 @@ impl WorkflowService {
         &self,
         template_id: Uuid,
     ) -> Result<Vec<WorkflowTemplateRecommendation>, sqlx::Error> {
-        let template = self.get_template_v10(template_id).await?
+        let template = self
+            .get_template_v10(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let analytics = self.get_template_v10_analytics(template_id).await?;
@@ -5188,7 +5305,9 @@ impl WorkflowService {
         user_id: Uuid,
         workflow_name: Option<&str>,
     ) -> Result<Workflow, sqlx::Error> {
-        let template = self.get_template_v10(template_id).await?
+        let template = self
+            .get_template_v10(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let name = workflow_name.unwrap_or(&template.name);
@@ -5196,7 +5315,9 @@ impl WorkflowService {
         let create_input = CreateWorkflow {
             name: name.to_string(),
             description: Some(template.description.clone()),
-            trigger_type: template.config.get("trigger_type")
+            trigger_type: template
+                .config
+                .get("trigger_type")
                 .and_then(|v| v.as_str())
                 .unwrap_or("manual")
                 .to_string(),
@@ -5235,7 +5356,10 @@ impl WorkflowService {
         Ok(row)
     }
 
-    pub async fn get_template_v11(&self, id: Uuid) -> Result<Option<WorkflowTemplateV11>, sqlx::Error> {
+    pub async fn get_template_v11(
+        &self,
+        id: Uuid,
+    ) -> Result<Option<WorkflowTemplateV11>, sqlx::Error> {
         let row = sqlx::query_as::<_, WorkflowTemplateV11>(
             r#"SELECT id, name, description, template_type, config, is_public, author_id, usage_count, rating, created_at
              FROM workflow_templates_v11 WHERE id = $1"#,
@@ -5407,10 +5531,12 @@ impl WorkflowService {
         template_id: Uuid,
         _user_id: Uuid,
     ) -> Result<(), sqlx::Error> {
-        sqlx::query("UPDATE workflow_templates_v11 SET usage_count = usage_count + 1 WHERE id = $1")
-            .bind(template_id)
-            .execute(&self.pool)
-            .await?;
+        sqlx::query(
+            "UPDATE workflow_templates_v11 SET usage_count = usage_count + 1 WHERE id = $1",
+        )
+        .bind(template_id)
+        .execute(&self.pool)
+        .await?;
 
         Ok(())
     }
@@ -5449,7 +5575,9 @@ impl WorkflowService {
         &self,
         template_id: Uuid,
     ) -> Result<Vec<WorkflowTemplateRecommendation>, sqlx::Error> {
-        let template = self.get_template_v11(template_id).await?
+        let template = self
+            .get_template_v11(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let analytics = self.get_template_v11_analytics(template_id).await?;
@@ -5529,7 +5657,9 @@ impl WorkflowService {
         user_id: Uuid,
         workflow_name: Option<&str>,
     ) -> Result<Workflow, sqlx::Error> {
-        let template = self.get_template_v11(template_id).await?
+        let template = self
+            .get_template_v11(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let name = workflow_name.unwrap_or(&template.name);
@@ -5537,7 +5667,9 @@ impl WorkflowService {
         let create_input = CreateWorkflow {
             name: name.to_string(),
             description: Some(template.description.clone()),
-            trigger_type: template.config.get("trigger_type")
+            trigger_type: template
+                .config
+                .get("trigger_type")
                 .and_then(|v| v.as_str())
                 .unwrap_or("manual")
                 .to_string(),
@@ -5634,7 +5766,10 @@ impl WorkflowService {
         Ok(row.into())
     }
 
-    pub async fn get_template_v12(&self, id: Uuid) -> Result<Option<WorkflowTemplateV12>, sqlx::Error> {
+    pub async fn get_template_v12(
+        &self,
+        id: Uuid,
+    ) -> Result<Option<WorkflowTemplateV12>, sqlx::Error> {
         let row = sqlx::query_as::<_, WorkflowTemplateV12Row>(
             r#"SELECT id, name, description, template_type, config, is_public, author_id, usage_count, rating, created_at
              FROM workflow_templates_v12 WHERE id = $1"#,
@@ -5806,10 +5941,12 @@ impl WorkflowService {
         template_id: Uuid,
         _user_id: Uuid,
     ) -> Result<(), sqlx::Error> {
-        sqlx::query("UPDATE workflow_templates_v12 SET usage_count = usage_count + 1 WHERE id = $1")
-            .bind(template_id)
-            .execute(&self.pool)
-            .await?;
+        sqlx::query(
+            "UPDATE workflow_templates_v12 SET usage_count = usage_count + 1 WHERE id = $1",
+        )
+        .bind(template_id)
+        .execute(&self.pool)
+        .await?;
 
         Ok(())
     }
@@ -5848,7 +5985,9 @@ impl WorkflowService {
         &self,
         template_id: Uuid,
     ) -> Result<Vec<WorkflowTemplateRecommendation>, sqlx::Error> {
-        let template = self.get_template_v12(template_id).await?
+        let template = self
+            .get_template_v12(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let analytics = self.get_template_v12_analytics(template_id).await?;
@@ -5928,7 +6067,9 @@ impl WorkflowService {
         user_id: Uuid,
         workflow_name: Option<&str>,
     ) -> Result<Workflow, sqlx::Error> {
-        let template = self.get_template_v12(template_id).await?
+        let template = self
+            .get_template_v12(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let name = workflow_name.unwrap_or(&template.name);
@@ -5936,7 +6077,9 @@ impl WorkflowService {
         let create_input = CreateWorkflow {
             name: name.to_string(),
             description: Some(template.description.clone()),
-            trigger_type: template.config.get("trigger_type")
+            trigger_type: template
+                .config
+                .get("trigger_type")
                 .and_then(|v| v.as_str())
                 .unwrap_or("manual")
                 .to_string(),
@@ -6033,7 +6176,10 @@ impl WorkflowService {
         Ok(row.into())
     }
 
-    pub async fn get_template_v13(&self, id: Uuid) -> Result<Option<WorkflowTemplateV13>, sqlx::Error> {
+    pub async fn get_template_v13(
+        &self,
+        id: Uuid,
+    ) -> Result<Option<WorkflowTemplateV13>, sqlx::Error> {
         let row = sqlx::query_as::<_, WorkflowTemplateV13Row>(
             r#"SELECT id, name, description, template_type, config, is_public, author_id, usage_count, rating, created_at
              FROM workflow_templates_v13 WHERE id = $1"#,
@@ -6205,10 +6351,12 @@ impl WorkflowService {
         template_id: Uuid,
         _user_id: Uuid,
     ) -> Result<(), sqlx::Error> {
-        sqlx::query("UPDATE workflow_templates_v13 SET usage_count = usage_count + 1 WHERE id = $1")
-            .bind(template_id)
-            .execute(&self.pool)
-            .await?;
+        sqlx::query(
+            "UPDATE workflow_templates_v13 SET usage_count = usage_count + 1 WHERE id = $1",
+        )
+        .bind(template_id)
+        .execute(&self.pool)
+        .await?;
 
         Ok(())
     }
@@ -6247,7 +6395,9 @@ impl WorkflowService {
         &self,
         template_id: Uuid,
     ) -> Result<Vec<WorkflowTemplateRecommendation>, sqlx::Error> {
-        let template = self.get_template_v13(template_id).await?
+        let template = self
+            .get_template_v13(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let analytics = self.get_template_v13_analytics(template_id).await?;
@@ -6327,7 +6477,9 @@ impl WorkflowService {
         user_id: Uuid,
         workflow_name: Option<&str>,
     ) -> Result<Workflow, sqlx::Error> {
-        let template = self.get_template_v13(template_id).await?
+        let template = self
+            .get_template_v13(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let name = workflow_name.unwrap_or(&template.name);
@@ -6335,7 +6487,9 @@ impl WorkflowService {
         let create_input = CreateWorkflow {
             name: name.to_string(),
             description: Some(template.description.clone()),
-            trigger_type: template.config.get("trigger_type")
+            trigger_type: template
+                .config
+                .get("trigger_type")
                 .and_then(|v| v.as_str())
                 .unwrap_or("manual")
                 .to_string(),
@@ -6432,7 +6586,10 @@ impl WorkflowService {
         Ok(row.into())
     }
 
-    pub async fn get_template_v14(&self, id: Uuid) -> Result<Option<WorkflowTemplateV14>, sqlx::Error> {
+    pub async fn get_template_v14(
+        &self,
+        id: Uuid,
+    ) -> Result<Option<WorkflowTemplateV14>, sqlx::Error> {
         let row = sqlx::query_as::<_, WorkflowTemplateV14Row>(
             r#"SELECT id, name, description, template_type, config, is_public, author_id, usage_count, rating, created_at
              FROM workflow_templates_v14 WHERE id = $1"#,
@@ -6604,10 +6761,12 @@ impl WorkflowService {
         template_id: Uuid,
         _user_id: Uuid,
     ) -> Result<(), sqlx::Error> {
-        sqlx::query("UPDATE workflow_templates_v14 SET usage_count = usage_count + 1 WHERE id = $1")
-            .bind(template_id)
-            .execute(&self.pool)
-            .await?;
+        sqlx::query(
+            "UPDATE workflow_templates_v14 SET usage_count = usage_count + 1 WHERE id = $1",
+        )
+        .bind(template_id)
+        .execute(&self.pool)
+        .await?;
 
         Ok(())
     }
@@ -6646,7 +6805,9 @@ impl WorkflowService {
         &self,
         template_id: Uuid,
     ) -> Result<Vec<WorkflowTemplateRecommendation>, sqlx::Error> {
-        let template = self.get_template_v14(template_id).await?
+        let template = self
+            .get_template_v14(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let analytics = self.get_template_v14_analytics(template_id).await?;
@@ -6726,7 +6887,9 @@ impl WorkflowService {
         user_id: Uuid,
         workflow_name: Option<&str>,
     ) -> Result<Workflow, sqlx::Error> {
-        let template = self.get_template_v14(template_id).await?
+        let template = self
+            .get_template_v14(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let name = workflow_name.unwrap_or(&template.name);
@@ -6734,7 +6897,9 @@ impl WorkflowService {
         let create_input = CreateWorkflow {
             name: name.to_string(),
             description: Some(template.description.clone()),
-            trigger_type: template.config.get("trigger_type")
+            trigger_type: template
+                .config
+                .get("trigger_type")
                 .and_then(|v| v.as_str())
                 .unwrap_or("manual")
                 .to_string(),
@@ -6804,7 +6969,10 @@ impl WorkflowService {
         Ok(row.into())
     }
 
-    pub async fn get_template_v15(&self, id: Uuid) -> Result<Option<WorkflowTemplateV15>, sqlx::Error> {
+    pub async fn get_template_v15(
+        &self,
+        id: Uuid,
+    ) -> Result<Option<WorkflowTemplateV15>, sqlx::Error> {
         #[derive(Debug, sqlx::FromRow)]
         struct WorkflowTemplateV15Row {
             id: Uuid,
@@ -7206,10 +7374,12 @@ impl WorkflowService {
         template_id: Uuid,
         _user_id: Uuid,
     ) -> Result<(), sqlx::Error> {
-        sqlx::query("UPDATE workflow_templates_v15 SET usage_count = usage_count + 1 WHERE id = $1")
-            .bind(template_id)
-            .execute(&self.pool)
-            .await?;
+        sqlx::query(
+            "UPDATE workflow_templates_v15 SET usage_count = usage_count + 1 WHERE id = $1",
+        )
+        .bind(template_id)
+        .execute(&self.pool)
+        .await?;
 
         Ok(())
     }
@@ -7248,7 +7418,9 @@ impl WorkflowService {
         &self,
         template_id: Uuid,
     ) -> Result<Vec<WorkflowTemplateRecommendation>, sqlx::Error> {
-        let template = self.get_template_v15(template_id).await?
+        let template = self
+            .get_template_v15(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let analytics = self.get_template_v15_analytics(template_id).await?;
@@ -7390,7 +7562,9 @@ impl WorkflowService {
         user_id: Uuid,
         workflow_name: Option<&str>,
     ) -> Result<Workflow, sqlx::Error> {
-        let template = self.get_template_v15(template_id).await?
+        let template = self
+            .get_template_v15(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let name = workflow_name.unwrap_or(&template.name);
@@ -7398,7 +7572,9 @@ impl WorkflowService {
         let create_input = CreateWorkflow {
             name: name.to_string(),
             description: Some(template.description.clone()),
-            trigger_type: template.config.get("trigger_type")
+            trigger_type: template
+                .config
+                .get("trigger_type")
                 .and_then(|v| v.as_str())
                 .unwrap_or("manual")
                 .to_string(),
@@ -7462,7 +7638,10 @@ impl WorkflowService {
         })
     }
 
-    pub async fn get_template_v16(&self, id: Uuid) -> Result<Option<WorkflowTemplateV16>, sqlx::Error> {
+    pub async fn get_template_v16(
+        &self,
+        id: Uuid,
+    ) -> Result<Option<WorkflowTemplateV16>, sqlx::Error> {
         #[derive(Debug, sqlx::FromRow)]
         struct Row {
             id: Uuid,
@@ -7521,18 +7700,21 @@ impl WorkflowService {
         .fetch_all(&self.pool)
         .await?;
 
-        Ok(rows.into_iter().map(|r| WorkflowTemplateV16 {
-            id: r.id,
-            name: r.name,
-            description: r.description,
-            template_type: r.template_type,
-            config: r.config,
-            is_public: r.is_public,
-            author_id: r.author_id,
-            usage_count: r.usage_count,
-            rating: r.rating,
-            created_at: r.created_at,
-        }).collect())
+        Ok(rows
+            .into_iter()
+            .map(|r| WorkflowTemplateV16 {
+                id: r.id,
+                name: r.name,
+                description: r.description,
+                template_type: r.template_type,
+                config: r.config,
+                is_public: r.is_public,
+                author_id: r.author_id,
+                usage_count: r.usage_count,
+                rating: r.rating,
+                created_at: r.created_at,
+            })
+            .collect())
     }
 
     pub async fn list_public_templates_v16(&self) -> Result<Vec<WorkflowTemplateV16>, sqlx::Error> {
@@ -7557,18 +7739,21 @@ impl WorkflowService {
         .fetch_all(&self.pool)
         .await?;
 
-        Ok(rows.into_iter().map(|r| WorkflowTemplateV16 {
-            id: r.id,
-            name: r.name,
-            description: r.description,
-            template_type: r.template_type,
-            config: r.config,
-            is_public: r.is_public,
-            author_id: r.author_id,
-            usage_count: r.usage_count,
-            rating: r.rating,
-            created_at: r.created_at,
-        }).collect())
+        Ok(rows
+            .into_iter()
+            .map(|r| WorkflowTemplateV16 {
+                id: r.id,
+                name: r.name,
+                description: r.description,
+                template_type: r.template_type,
+                config: r.config,
+                is_public: r.is_public,
+                author_id: r.author_id,
+                usage_count: r.usage_count,
+                rating: r.rating,
+                created_at: r.created_at,
+            })
+            .collect())
     }
 
     pub async fn list_templates_v16_by_type(
@@ -7598,18 +7783,21 @@ impl WorkflowService {
         .fetch_all(&self.pool)
         .await?;
 
-        Ok(rows.into_iter().map(|r| WorkflowTemplateV16 {
-            id: r.id,
-            name: r.name,
-            description: r.description,
-            template_type: r.template_type,
-            config: r.config,
-            is_public: r.is_public,
-            author_id: r.author_id,
-            usage_count: r.usage_count,
-            rating: r.rating,
-            created_at: r.created_at,
-        }).collect())
+        Ok(rows
+            .into_iter()
+            .map(|r| WorkflowTemplateV16 {
+                id: r.id,
+                name: r.name,
+                description: r.description,
+                template_type: r.template_type,
+                config: r.config,
+                is_public: r.is_public,
+                author_id: r.author_id,
+                usage_count: r.usage_count,
+                rating: r.rating,
+                created_at: r.created_at,
+            })
+            .collect())
     }
 
     pub async fn update_template_v16(
@@ -7800,15 +7988,18 @@ impl WorkflowService {
         .fetch_all(&self.pool)
         .await?;
 
-        Ok(rows.into_iter().map(|r| WorkflowTemplateReviewV15 {
-            id: r.id,
-            template_id: r.template_id,
-            user_id: r.user_id,
-            rating: r.rating,
-            review: r.review,
-            helpful_count: r.helpful_count,
-            created_at: r.created_at,
-        }).collect())
+        Ok(rows
+            .into_iter()
+            .map(|r| WorkflowTemplateReviewV15 {
+                id: r.id,
+                template_id: r.template_id,
+                user_id: r.user_id,
+                rating: r.rating,
+                review: r.review,
+                helpful_count: r.helpful_count,
+                created_at: r.created_at,
+            })
+            .collect())
     }
 
     pub async fn record_template_v16_usage(
@@ -7816,10 +8007,12 @@ impl WorkflowService {
         template_id: Uuid,
         _user_id: Uuid,
     ) -> Result<(), sqlx::Error> {
-        sqlx::query("UPDATE workflow_templates_v16 SET usage_count = usage_count + 1 WHERE id = $1")
-            .bind(template_id)
-            .execute(&self.pool)
-            .await?;
+        sqlx::query(
+            "UPDATE workflow_templates_v16 SET usage_count = usage_count + 1 WHERE id = $1",
+        )
+        .bind(template_id)
+        .execute(&self.pool)
+        .await?;
 
         Ok(())
     }
@@ -7858,7 +8051,9 @@ impl WorkflowService {
         &self,
         template_id: Uuid,
     ) -> Result<Vec<WorkflowTemplateRecommendation>, sqlx::Error> {
-        let template = self.get_template_v16(template_id).await?
+        let template = self
+            .get_template_v16(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let analytics = self.get_template_v16_analytics(template_id).await?;
@@ -7924,18 +8119,21 @@ impl WorkflowService {
         .fetch_all(&self.pool)
         .await?;
 
-        Ok(rows.into_iter().map(|r| WorkflowTemplateV16 {
-            id: r.id,
-            name: r.name,
-            description: r.description,
-            template_type: r.template_type,
-            config: r.config,
-            is_public: r.is_public,
-            author_id: r.author_id,
-            usage_count: r.usage_count,
-            rating: r.rating,
-            created_at: r.created_at,
-        }).collect())
+        Ok(rows
+            .into_iter()
+            .map(|r| WorkflowTemplateV16 {
+                id: r.id,
+                name: r.name,
+                description: r.description,
+                template_type: r.template_type,
+                config: r.config,
+                is_public: r.is_public,
+                author_id: r.author_id,
+                usage_count: r.usage_count,
+                rating: r.rating,
+                created_at: r.created_at,
+            })
+            .collect())
     }
 
     pub async fn search_marketplace_templates_v16(
@@ -7968,18 +8166,21 @@ impl WorkflowService {
         .fetch_all(&self.pool)
         .await?;
 
-        Ok(rows.into_iter().map(|r| WorkflowTemplateV16 {
-            id: r.id,
-            name: r.name,
-            description: r.description,
-            template_type: r.template_type,
-            config: r.config,
-            is_public: r.is_public,
-            author_id: r.author_id,
-            usage_count: r.usage_count,
-            rating: r.rating,
-            created_at: r.created_at,
-        }).collect())
+        Ok(rows
+            .into_iter()
+            .map(|r| WorkflowTemplateV16 {
+                id: r.id,
+                name: r.name,
+                description: r.description,
+                template_type: r.template_type,
+                config: r.config,
+                is_public: r.is_public,
+                author_id: r.author_id,
+                usage_count: r.usage_count,
+                rating: r.rating,
+                created_at: r.created_at,
+            })
+            .collect())
     }
 
     pub async fn create_workflow_from_template_v16(
@@ -7988,7 +8189,9 @@ impl WorkflowService {
         user_id: Uuid,
         workflow_name: Option<&str>,
     ) -> Result<Workflow, sqlx::Error> {
-        let template = self.get_template_v16(template_id).await?
+        let template = self
+            .get_template_v16(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let name = workflow_name.unwrap_or(&template.name);
@@ -7996,7 +8199,9 @@ impl WorkflowService {
         let create_input = CreateWorkflow {
             name: name.to_string(),
             description: Some(template.description.clone()),
-            trigger_type: template.config.get("trigger_type")
+            trigger_type: template
+                .config
+                .get("trigger_type")
                 .and_then(|v| v.as_str())
                 .unwrap_or("manual")
                 .to_string(),
@@ -8035,7 +8240,10 @@ impl WorkflowService {
         Ok(row)
     }
 
-    pub async fn get_template_v17(&self, id: Uuid) -> Result<Option<WorkflowTemplateV17>, sqlx::Error> {
+    pub async fn get_template_v17(
+        &self,
+        id: Uuid,
+    ) -> Result<Option<WorkflowTemplateV17>, sqlx::Error> {
         let row = sqlx::query_as::<_, WorkflowTemplateV17>(
             r#"SELECT id, name, description, template_type, config, is_public, author_id, usage_count, rating, created_at
              FROM workflow_templates_v17 WHERE id = $1"#,
@@ -8207,10 +8415,12 @@ impl WorkflowService {
         template_id: Uuid,
         _user_id: Uuid,
     ) -> Result<(), sqlx::Error> {
-        sqlx::query("UPDATE workflow_templates_v17 SET usage_count = usage_count + 1 WHERE id = $1")
-            .bind(template_id)
-            .execute(&self.pool)
-            .await?;
+        sqlx::query(
+            "UPDATE workflow_templates_v17 SET usage_count = usage_count + 1 WHERE id = $1",
+        )
+        .bind(template_id)
+        .execute(&self.pool)
+        .await?;
 
         Ok(())
     }
@@ -8249,7 +8459,9 @@ impl WorkflowService {
         &self,
         template_id: Uuid,
     ) -> Result<Vec<WorkflowTemplateRecommendation>, sqlx::Error> {
-        let template = self.get_template_v17(template_id).await?
+        let template = self
+            .get_template_v17(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let analytics = self.get_template_v17_analytics(template_id).await?;
@@ -8329,7 +8541,9 @@ impl WorkflowService {
         user_id: Uuid,
         workflow_name: Option<&str>,
     ) -> Result<Workflow, sqlx::Error> {
-        let template = self.get_template_v17(template_id).await?
+        let template = self
+            .get_template_v17(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let name = workflow_name.unwrap_or(&template.name);
@@ -8337,7 +8551,9 @@ impl WorkflowService {
         let create_input = CreateWorkflow {
             name: name.to_string(),
             description: Some(template.description.clone()),
-            trigger_type: template.config.get("trigger_type")
+            trigger_type: template
+                .config
+                .get("trigger_type")
                 .and_then(|v| v.as_str())
                 .unwrap_or("manual")
                 .to_string(),
@@ -8376,7 +8592,10 @@ impl WorkflowService {
         Ok(row.into())
     }
 
-    pub async fn get_template_v18(&self, id: Uuid) -> Result<Option<WorkflowTemplateV18>, sqlx::Error> {
+    pub async fn get_template_v18(
+        &self,
+        id: Uuid,
+    ) -> Result<Option<WorkflowTemplateV18>, sqlx::Error> {
         let row = sqlx::query_as::<_, WorkflowTemplateV18Row>(
             r#"SELECT id, name, description, template_type, config, is_public, author_id, usage_count, rating, created_at
              FROM workflow_templates_v18 WHERE id = $1"#,
@@ -8548,10 +8767,12 @@ impl WorkflowService {
         template_id: Uuid,
         _user_id: Uuid,
     ) -> Result<(), sqlx::Error> {
-        sqlx::query("UPDATE workflow_templates_v18 SET usage_count = usage_count + 1 WHERE id = $1")
-            .bind(template_id)
-            .execute(&self.pool)
-            .await?;
+        sqlx::query(
+            "UPDATE workflow_templates_v18 SET usage_count = usage_count + 1 WHERE id = $1",
+        )
+        .bind(template_id)
+        .execute(&self.pool)
+        .await?;
 
         Ok(())
     }
@@ -8590,7 +8811,9 @@ impl WorkflowService {
         &self,
         template_id: Uuid,
     ) -> Result<Vec<WorkflowTemplateRecommendation>, sqlx::Error> {
-        let template = self.get_template_v18(template_id).await?
+        let template = self
+            .get_template_v18(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let analytics = self.get_template_v18_analytics(template_id).await?;
@@ -8670,7 +8893,9 @@ impl WorkflowService {
         user_id: Uuid,
         workflow_name: Option<&str>,
     ) -> Result<Workflow, sqlx::Error> {
-        let template = self.get_template_v18(template_id).await?
+        let template = self
+            .get_template_v18(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let name = workflow_name.unwrap_or(&template.name);
@@ -8678,7 +8903,9 @@ impl WorkflowService {
         let create_input = CreateWorkflow {
             name: name.to_string(),
             description: Some(template.description.clone()),
-            trigger_type: template.config.get("trigger_type")
+            trigger_type: template
+                .config
+                .get("trigger_type")
                 .and_then(|v| v.as_str())
                 .unwrap_or("manual")
                 .to_string(),
@@ -8717,7 +8944,10 @@ impl WorkflowService {
         Ok(row.into())
     }
 
-    pub async fn get_template_v19(&self, id: Uuid) -> Result<Option<WorkflowTemplateV19>, sqlx::Error> {
+    pub async fn get_template_v19(
+        &self,
+        id: Uuid,
+    ) -> Result<Option<WorkflowTemplateV19>, sqlx::Error> {
         let row = sqlx::query_as::<_, WorkflowTemplateV19Row>(
             r#"SELECT id, name, description, template_type, config, is_public, author_id, usage_count, rating, created_at
              FROM workflow_templates_v19 WHERE id = $1"#,
@@ -8889,10 +9119,12 @@ impl WorkflowService {
         template_id: Uuid,
         _user_id: Uuid,
     ) -> Result<(), sqlx::Error> {
-        sqlx::query("UPDATE workflow_templates_v19 SET usage_count = usage_count + 1 WHERE id = $1")
-            .bind(template_id)
-            .execute(&self.pool)
-            .await?;
+        sqlx::query(
+            "UPDATE workflow_templates_v19 SET usage_count = usage_count + 1 WHERE id = $1",
+        )
+        .bind(template_id)
+        .execute(&self.pool)
+        .await?;
 
         Ok(())
     }
@@ -8931,7 +9163,9 @@ impl WorkflowService {
         &self,
         template_id: Uuid,
     ) -> Result<Vec<WorkflowTemplateRecommendation>, sqlx::Error> {
-        let template = self.get_template_v19(template_id).await?
+        let template = self
+            .get_template_v19(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let analytics = self.get_template_v19_analytics(template_id).await?;
@@ -9011,7 +9245,9 @@ impl WorkflowService {
         user_id: Uuid,
         workflow_name: Option<&str>,
     ) -> Result<Workflow, sqlx::Error> {
-        let template = self.get_template_v19(template_id).await?
+        let template = self
+            .get_template_v19(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let name = workflow_name.unwrap_or(&template.name);
@@ -9019,7 +9255,9 @@ impl WorkflowService {
         let create_input = CreateWorkflow {
             name: name.to_string(),
             description: Some(template.description.clone()),
-            trigger_type: template.config.get("trigger_type")
+            trigger_type: template
+                .config
+                .get("trigger_type")
                 .and_then(|v| v.as_str())
                 .unwrap_or("manual")
                 .to_string(),
@@ -9129,7 +9367,9 @@ impl WorkflowService {
         target_version: i32,
         created_by: Uuid,
     ) -> Result<WorkflowVersionControlV20, sqlx::Error> {
-        let target = self.get_version(workflow_id, target_version).await?
+        let target = self
+            .get_version(workflow_id, target_version)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         self.create_version(
@@ -9137,7 +9377,8 @@ impl WorkflowService {
             created_by,
             target.definition.clone(),
             &format!("Rollback to version {}", target_version),
-        ).await
+        )
+        .await
     }
 
     pub async fn create_branch(
@@ -9178,18 +9419,13 @@ impl WorkflowService {
         Ok(rows)
     }
 
-    pub async fn delete_branch(
-        &self,
-        workflow_id: Uuid,
-        name: &str,
-    ) -> Result<bool, sqlx::Error> {
-        let result = sqlx::query(
-            "DELETE FROM workflow_branches_v20 WHERE workflow_id = $1 AND name = $2",
-        )
-        .bind(workflow_id)
-        .bind(name)
-        .execute(&self.pool)
-        .await?;
+    pub async fn delete_branch(&self, workflow_id: Uuid, name: &str) -> Result<bool, sqlx::Error> {
+        let result =
+            sqlx::query("DELETE FROM workflow_branches_v20 WHERE workflow_id = $1 AND name = $2")
+                .bind(workflow_id)
+                .bind(name)
+                .execute(&self.pool)
+                .await?;
 
         Ok(result.rows_affected() > 0)
     }
@@ -9202,13 +9438,19 @@ impl WorkflowService {
         created_by: Uuid,
     ) -> Result<WorkflowVersionControlV20, sqlx::Error> {
         let branches = self.list_branches(workflow_id).await?;
-        let source = branches.iter().find(|b| b.name == source_branch)
+        let source = branches
+            .iter()
+            .find(|b| b.name == source_branch)
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
-        let _target = branches.iter().find(|b| b.name == target_branch)
+        let _target = branches
+            .iter()
+            .find(|b| b.name == target_branch)
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let source_version = source.parent_version.unwrap_or(0);
-        let version_data = self.get_version(workflow_id, source_version).await?
+        let version_data = self
+            .get_version(workflow_id, source_version)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         self.create_version(
@@ -9216,7 +9458,8 @@ impl WorkflowService {
             created_by,
             version_data.definition.clone(),
             &format!("Merge branch '{}' into '{}'", source_branch, target_branch),
-        ).await
+        )
+        .await
     }
 
     pub async fn get_version_diff(
@@ -9225,9 +9468,13 @@ impl WorkflowService {
         version_a: i32,
         version_b: i32,
     ) -> Result<serde_json::Value, sqlx::Error> {
-        let a = self.get_version(workflow_id, version_a).await?
+        let a = self
+            .get_version(workflow_id, version_a)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
-        let b = self.get_version(workflow_id, version_b).await?
+        let b = self
+            .get_version(workflow_id, version_b)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         Ok(serde_json::json!({
@@ -9489,7 +9736,10 @@ impl WorkflowService {
         Ok(row.into())
     }
 
-    pub async fn get_template_v24(&self, id: Uuid) -> Result<Option<WorkflowTemplateV24>, sqlx::Error> {
+    pub async fn get_template_v24(
+        &self,
+        id: Uuid,
+    ) -> Result<Option<WorkflowTemplateV24>, sqlx::Error> {
         let row = sqlx::query_as::<_, WorkflowTemplateV24Row>(
             r#"SELECT id, name, description, category, definition, version, usage_count, rating, created_at
              FROM workflow_templates_v20 WHERE id = $1"#,
@@ -9658,13 +9908,20 @@ impl WorkflowService {
             suggestions.push(WorkflowOptimizationSuggestion {
                 workflow_id,
                 suggestion_type: "performance".into(),
-                description: "Average execution time exceeds 30s. Consider parallelizing independent steps.".into(),
+                description:
+                    "Average execution time exceeds 30s. Consider parallelizing independent steps."
+                        .into(),
                 impact: "medium".into(),
-                estimated_improvement: Some(format!("Current: {:.0}ms avg", analytics.avg_duration_ms)),
+                estimated_improvement: Some(format!(
+                    "Current: {:.0}ms avg",
+                    analytics.avg_duration_ms
+                )),
             });
         }
 
-        if analytics.p95_duration_ms > analytics.avg_duration_ms * 3.0 && analytics.avg_duration_ms > 0.0 {
+        if analytics.p95_duration_ms > analytics.avg_duration_ms * 3.0
+            && analytics.avg_duration_ms > 0.0
+        {
             suggestions.push(WorkflowOptimizationSuggestion {
                 workflow_id,
                 suggestion_type: "consistency".into(),

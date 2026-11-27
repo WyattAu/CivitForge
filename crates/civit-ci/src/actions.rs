@@ -209,10 +209,7 @@ pub async fn list_pipeline_actions(
     builder.push(" OFFSET ");
     builder.push_bind(offset);
 
-    let rows: Vec<PipelineActionRow> = builder
-        .build_query_as()
-        .fetch_all(pool)
-        .await?;
+    let rows: Vec<PipelineActionRow> = builder.build_query_as().fetch_all(pool).await?;
 
     Ok(rows.into_iter().map(|r| r.into()).collect())
 }
@@ -222,10 +219,12 @@ pub async fn track_download(
     pool: &sqlx::PgPool,
     action_id: Uuid,
 ) -> std::result::Result<(), sqlx::Error> {
-    sqlx::query("UPDATE pipeline_actions SET downloads = downloads + 1, updated_at = NOW() WHERE id = $1")
-        .bind(action_id)
-        .execute(pool)
-        .await?;
+    sqlx::query(
+        "UPDATE pipeline_actions SET downloads = downloads + 1, updated_at = NOW() WHERE id = $1",
+    )
+    .bind(action_id)
+    .execute(pool)
+    .await?;
     Ok(())
 }
 
@@ -347,13 +346,12 @@ pub async fn delete_action_review(
     action_id: Uuid,
     user_id: Uuid,
 ) -> std::result::Result<bool, sqlx::Error> {
-    let result = sqlx::query(
-        "DELETE FROM pipeline_action_reviews WHERE action_id = $1 AND user_id = $2",
-    )
-    .bind(action_id)
-    .bind(user_id)
-    .execute(pool)
-    .await?;
+    let result =
+        sqlx::query("DELETE FROM pipeline_action_reviews WHERE action_id = $1 AND user_id = $2")
+            .bind(action_id)
+            .bind(user_id)
+            .execute(pool)
+            .await?;
     Ok(result.rows_affected() > 0)
 }
 
@@ -427,13 +425,12 @@ pub async fn fork_action(
     new_name: &str,
 ) -> std::result::Result<PipelineActionResponse, sqlx::Error> {
     // Get the source action
-    let source = sqlx::query_as::<_, PipelineActionRow>(
-        "SELECT * FROM pipeline_actions WHERE id = $1",
-    )
-    .bind(action_id)
-    .fetch_optional(pool)
-    .await?
-    .ok_or_else(|| sqlx::Error::RowNotFound)?;
+    let source =
+        sqlx::query_as::<_, PipelineActionRow>("SELECT * FROM pipeline_actions WHERE id = $1")
+            .bind(action_id)
+            .fetch_optional(pool)
+            .await?
+            .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
     // Create the fork record
     sqlx::query(
@@ -625,13 +622,12 @@ pub async fn delete_action_review_v2(
     action_id: Uuid,
     user_id: Uuid,
 ) -> std::result::Result<bool, sqlx::Error> {
-    let result = sqlx::query(
-        "DELETE FROM pipeline_action_reviews_v2 WHERE action_id = $1 AND user_id = $2",
-    )
-    .bind(action_id)
-    .bind(user_id)
-    .execute(pool)
-    .await?;
+    let result =
+        sqlx::query("DELETE FROM pipeline_action_reviews_v2 WHERE action_id = $1 AND user_id = $2")
+            .bind(action_id)
+            .bind(user_id)
+            .execute(pool)
+            .await?;
     Ok(result.rows_affected() > 0)
 }
 
@@ -701,13 +697,11 @@ pub async fn submit_review_for_moderation(
     review_id: Uuid,
     reason: &str,
 ) -> std::result::Result<(), sqlx::Error> {
-    sqlx::query(
-        "INSERT INTO review_moderation_queue (review_id, reason) VALUES ($1, $2)",
-    )
-    .bind(review_id)
-    .bind(reason)
-    .execute(pool)
-    .await?;
+    sqlx::query("INSERT INTO review_moderation_queue (review_id, reason) VALUES ($1, $2)")
+        .bind(review_id)
+        .bind(reason)
+        .execute(pool)
+        .await?;
     Ok(())
 }
 
@@ -1028,12 +1022,11 @@ pub async fn get_pinned_version_info(
     pool: &sqlx::PgPool,
     action_id: Uuid,
 ) -> std::result::Result<Option<serde_json::Value>, sqlx::Error> {
-    let row: Option<(String, chrono::DateTime<chrono::Utc>)> = sqlx::query_as(
-        "SELECT version, updated_at FROM pipeline_actions WHERE id = $1",
-    )
-    .bind(action_id)
-    .fetch_optional(pool)
-    .await?;
+    let row: Option<(String, chrono::DateTime<chrono::Utc>)> =
+        sqlx::query_as("SELECT version, updated_at FROM pipeline_actions WHERE id = $1")
+            .bind(action_id)
+            .fetch_optional(pool)
+            .await?;
 
     Ok(row.map(|(version, updated_at)| {
         serde_json::json!({
@@ -1325,12 +1318,10 @@ pub async fn moderate_review_v22(
 ) -> std::result::Result<(), sqlx::Error> {
     match status {
         "approved" => {
-            sqlx::query(
-                "UPDATE pipeline_action_reviews_v19 SET review = review WHERE id = $1",
-            )
-            .bind(review_id)
-            .execute(pool)
-            .await?;
+            sqlx::query("UPDATE pipeline_action_reviews_v19 SET review = review WHERE id = $1")
+                .bind(review_id)
+                .execute(pool)
+                .await?;
         }
         "flagged" | "removed" => {
             sqlx::query(
@@ -1394,7 +1385,8 @@ mod tests {
 
     #[test]
     fn test_create_request_deserialize() {
-        let json = r#"{"name": "test-action", "action_type": "script", "description": "A test action"}"#;
+        let json =
+            r#"{"name": "test-action", "action_type": "script", "description": "A test action"}"#;
         let req: CreatePipelineActionRequest = serde_json::from_str(json).unwrap();
         assert_eq!(req.name, "test-action");
         assert_eq!(req.action_type, "script");

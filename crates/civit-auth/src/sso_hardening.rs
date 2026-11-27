@@ -1,10 +1,10 @@
 #![forbid(unsafe_code)]
 
 use chrono::{DateTime, Duration, Utc};
+use parking_lot::RwLock;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::Arc;
-use parking_lot::RwLock;
 
 #[derive(Debug, thiserror::Error)]
 pub enum SsoError {
@@ -224,7 +224,9 @@ impl OidcTokenValidator {
             return Err(SsoError::TokenExpired);
         }
         if now < issued_at - skew {
-            return Err(SsoError::OidcValidation("token issued in the future".into()));
+            return Err(SsoError::OidcValidation(
+                "token issued in the future".into(),
+            ));
         }
         Ok(())
     }
@@ -265,9 +267,7 @@ impl OidcTokenValidator {
             .get(&mappings.email)
             .and_then(|v| v.as_str())
             .map(String::from);
-        let email_verified = raw
-            .get(&mappings.email_verified)
-            .and_then(|v| v.as_bool());
+        let email_verified = raw.get(&mappings.email_verified).and_then(|v| v.as_bool());
         let groups = raw
             .get(&mappings.groups)
             .and_then(|v| v.as_array())
@@ -407,14 +407,10 @@ impl SamlAssertionValidator {
 
     pub fn validate_signature(&self, assertion: &SamlAssertionData) -> SsoResult<()> {
         if self.config.require_signed_assertion && !assertion.signed_assertion {
-            return Err(SsoError::SamlValidation(
-                "assertion must be signed".into(),
-            ));
+            return Err(SsoError::SamlValidation("assertion must be signed".into()));
         }
         if self.config.require_signed_response && !assertion.signed_response {
-            return Err(SsoError::SamlValidation(
-                "response must be signed".into(),
-            ));
+            return Err(SsoError::SamlValidation("response must be signed".into()));
         }
         if !assertion.signature_valid {
             return Err(SsoError::SamlValidation(
@@ -661,10 +657,7 @@ impl SessionManager {
 
     pub fn active_session_count(&self, user_id: &str) -> u32 {
         let sessions = self.sessions.read();
-        sessions
-            .get(user_id)
-            .map(|s| s.len() as u32)
-            .unwrap_or(0)
+        sessions.get(user_id).map(|s| s.len() as u32).unwrap_or(0)
     }
 }
 
@@ -732,7 +725,10 @@ impl MfaEnforcer {
             MfaLevel::RequiredForAdmin => {
                 is_admin
                     || (self.policy.admin_operations_require_mfa
-                        && self.policy.sensitive_operations.contains(&operation.to_string()))
+                        && self
+                            .policy
+                            .sensitive_operations
+                            .contains(&operation.to_string()))
             }
         }
     }
@@ -796,10 +792,7 @@ pub struct JitProvisioner {
 }
 
 impl JitProvisioner {
-    pub fn new(
-        config: JitProvisioningConfig,
-        group_role_mapping: HashMap<String, String>,
-    ) -> Self {
+    pub fn new(config: JitProvisioningConfig, group_role_mapping: HashMap<String, String>) -> Self {
         Self {
             config,
             group_role_mapping,
@@ -929,10 +922,7 @@ impl SsoHardeningState {
 
     pub fn add_group_role_mapping(&self, provider: &str, mapping: GroupRoleMapping) {
         let mut mappings = self.group_role_mappings.write();
-        mappings
-            .entry(provider.into())
-            .or_default()
-            .push(mapping);
+        mappings.entry(provider.into()).or_default().push(mapping);
     }
 }
 
@@ -942,8 +932,11 @@ mod tests {
 
     #[test]
     fn test_oidc_provider_config_defaults() {
-        let config =
-            OidcProviderConfig::new("https://idp.example.com".into(), "client-1".into(), "secret".into());
+        let config = OidcProviderConfig::new(
+            "https://idp.example.com".into(),
+            "client-1".into(),
+            "secret".into(),
+        );
         assert_eq!(config.issuer_url, "https://idp.example.com");
         assert_eq!(config.client_id, "client-1");
         assert!(config.scopes.contains(&"openid".to_string()));
@@ -983,24 +976,18 @@ mod tests {
 
     #[test]
     fn test_oidc_validate_audience_match() {
-        let config = OidcProviderConfig::new(
-            "https://idp.example.com".into(),
-            "c".into(),
-            "s".into(),
-        )
-        .with_allowed_audiences(vec!["my-app".into()]);
+        let config =
+            OidcProviderConfig::new("https://idp.example.com".into(), "c".into(), "s".into())
+                .with_allowed_audiences(vec!["my-app".into()]);
         let validator = OidcTokenValidator::new(config);
         assert!(validator.validate_audience(&["my-app".into()]).is_ok());
     }
 
     #[test]
     fn test_oidc_validate_audience_no_match() {
-        let config = OidcProviderConfig::new(
-            "https://idp.example.com".into(),
-            "c".into(),
-            "s".into(),
-        )
-        .with_allowed_audiences(vec!["my-app".into()]);
+        let config =
+            OidcProviderConfig::new("https://idp.example.com".into(), "c".into(), "s".into())
+                .with_allowed_audiences(vec!["my-app".into()]);
         let validator = OidcTokenValidator::new(config);
         assert!(validator.validate_audience(&["other-app".into()]).is_err());
     }
@@ -1027,12 +1014,9 @@ mod tests {
 
     #[test]
     fn test_oidc_validate_full_pass() {
-        let config = OidcProviderConfig::new(
-            "https://idp.example.com".into(),
-            "c".into(),
-            "s".into(),
-        )
-        .with_allowed_audiences(vec!["my-app".into()]);
+        let config =
+            OidcProviderConfig::new("https://idp.example.com".into(), "c".into(), "s".into())
+                .with_allowed_audiences(vec!["my-app".into()]);
         let validator = OidcTokenValidator::new(config);
         let now = Utc::now().timestamp();
         let claims = OidcClaims {
@@ -1065,12 +1049,9 @@ mod tests {
     fn test_oidc_resolve_role_from_group() {
         let mut mapping = HashMap::new();
         mapping.insert("admins".into(), "admin".into());
-        let config = OidcProviderConfig::new(
-            "https://idp.example.com".into(),
-            "c".into(),
-            "s".into(),
-        )
-        .with_group_role_mapping(mapping);
+        let config =
+            OidcProviderConfig::new("https://idp.example.com".into(), "c".into(), "s".into())
+                .with_group_role_mapping(mapping);
         let validator = OidcTokenValidator::new(config);
         let role = validator.resolve_role(&["admins".into()], &[]);
         assert_eq!(role.as_deref(), Some("admin"));
@@ -1080,12 +1061,9 @@ mod tests {
     fn test_oidc_resolve_role_from_oidc_role() {
         let mut mapping = HashMap::new();
         mapping.insert("superadmin".into(), "super-admin".into());
-        let config = OidcProviderConfig::new(
-            "https://idp.example.com".into(),
-            "c".into(),
-            "s".into(),
-        )
-        .with_group_role_mapping(mapping);
+        let config =
+            OidcProviderConfig::new("https://idp.example.com".into(), "c".into(), "s".into())
+                .with_group_role_mapping(mapping);
         let validator = OidcTokenValidator::new(config);
         let role = validator.resolve_role(&[], &["superadmin".into()]);
         assert_eq!(role.as_deref(), Some("super-admin"));
@@ -1234,10 +1212,7 @@ mod tests {
         );
         let validator = SamlAssertionValidator::new(config);
         let mut attrs = HashMap::new();
-        attrs.insert(
-            "groups".into(),
-            vec!["admins".into(), "developers".into()],
-        );
+        attrs.insert("groups".into(), vec!["admins".into(), "developers".into()]);
         let assertion = SamlAssertionData {
             name_id: "user@example.com".into(),
             session_index: "session-1".into(),
@@ -1270,7 +1245,9 @@ mod tests {
         let config = SessionConfig::default();
         let session = SessionToken::new("user-1", "fp-1", &config);
         assert!(!session.is_expired(Utc::now()));
-        assert!(session.is_expired(Utc::now() + Duration::seconds(config.session_timeout_secs + 1)));
+        assert!(
+            session.is_expired(Utc::now() + Duration::seconds(config.session_timeout_secs + 1))
+        );
     }
 
     #[test]
@@ -1440,11 +1417,8 @@ mod tests {
             SsoSessionTimeoutConfig::default(),
             HashMap::new(),
         );
-        let oidc_config = OidcProviderConfig::new(
-            "https://idp.example.com".into(),
-            "c".into(),
-            "s".into(),
-        );
+        let oidc_config =
+            OidcProviderConfig::new("https://idp.example.com".into(), "c".into(), "s".into());
         state.register_oidc_provider("google", oidc_config);
         assert!(state.oidc_validators.read().contains_key("google"));
 

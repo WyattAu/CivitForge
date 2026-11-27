@@ -10,6 +10,7 @@ pub mod forgefed;
 pub mod http_signatures;
 pub mod inbox_outbox;
 pub mod multimaster;
+pub mod replay;
 pub mod replication;
 pub mod sync;
 pub mod vector_clock;

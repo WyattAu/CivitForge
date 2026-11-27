@@ -107,7 +107,10 @@ impl FirewallService {
         Self { pool }
     }
 
-    pub async fn create_rule(&self, input: CreateFirewallRule) -> Result<FirewallRule, sqlx::Error> {
+    pub async fn create_rule(
+        &self,
+        input: CreateFirewallRule,
+    ) -> Result<FirewallRule, sqlx::Error> {
         let row = sqlx::query_as::<_, FirewallRuleRow>(
             r#"INSERT INTO firewall_rules (name, description, action, protocol, source_ip, source_port, destination_ip, destination_port, enabled, priority)
              VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
@@ -277,15 +280,19 @@ impl FirewallService {
         }
 
         if let Some(ref src_ip) = row.source_ip
-            && src_ip != source_ip && src_ip != "*" && !Self::cidr_match(src_ip, source_ip) {
-                return false;
-            }
+            && src_ip != source_ip
+            && src_ip != "*"
+            && !Self::cidr_match(src_ip, source_ip)
+        {
+            return false;
+        }
 
         if let Some(src_port) = row.source_port
             && let Some(tp) = destination_port
-                && src_port != tp {
-                    return false;
-                }
+            && src_port != tp
+        {
+            return false;
+        }
 
         if let Some(ref dst_ip) = row.destination_ip {
             if let Some(dip) = destination_ip {
@@ -299,9 +306,10 @@ impl FirewallService {
 
         if let Some(dst_port) = row.destination_port
             && let Some(tp) = destination_port
-                && dst_port != tp {
-                    return false;
-                }
+            && dst_port != tp
+        {
+            return false;
+        }
 
         true
     }
@@ -389,8 +397,14 @@ mod tests {
     fn test_cidr_match() {
         assert!(FirewallService::cidr_match("10.0.0.0/8", "10.1.2.3"));
         assert!(!FirewallService::cidr_match("10.0.0.0/8", "192.168.1.1"));
-        assert!(FirewallService::cidr_match("192.168.1.0/24", "192.168.1.100"));
-        assert!(!FirewallService::cidr_match("192.168.1.0/24", "192.168.2.1"));
+        assert!(FirewallService::cidr_match(
+            "192.168.1.0/24",
+            "192.168.1.100"
+        ));
+        assert!(!FirewallService::cidr_match(
+            "192.168.1.0/24",
+            "192.168.2.1"
+        ));
     }
 
     #[test]
@@ -415,10 +429,34 @@ mod tests {
             priority: 0,
             created_at: chrono::Utc::now(),
         };
-        assert!(FirewallService::matches_rule(&row, "10.1.2.3", None, Some(443), "tcp"));
-        assert!(!FirewallService::matches_rule(&row, "192.168.1.1", None, Some(443), "tcp"));
-        assert!(!FirewallService::matches_rule(&row, "10.1.2.3", None, Some(80), "tcp"));
-        assert!(!FirewallService::matches_rule(&row, "10.1.2.3", None, Some(443), "udp"));
+        assert!(FirewallService::matches_rule(
+            &row,
+            "10.1.2.3",
+            None,
+            Some(443),
+            "tcp"
+        ));
+        assert!(!FirewallService::matches_rule(
+            &row,
+            "192.168.1.1",
+            None,
+            Some(443),
+            "tcp"
+        ));
+        assert!(!FirewallService::matches_rule(
+            &row,
+            "10.1.2.3",
+            None,
+            Some(80),
+            "tcp"
+        ));
+        assert!(!FirewallService::matches_rule(
+            &row,
+            "10.1.2.3",
+            None,
+            Some(443),
+            "udp"
+        ));
     }
 
     #[test]
@@ -437,7 +475,11 @@ mod tests {
             priority: 0,
             created_at: chrono::Utc::now(),
         };
-        assert!(FirewallService::matches_rule(&row, "1.2.3.4", None, None, "tcp"));
-        assert!(FirewallService::matches_rule(&row, "1.2.3.4", None, None, "udp"));
+        assert!(FirewallService::matches_rule(
+            &row, "1.2.3.4", None, None, "tcp"
+        ));
+        assert!(FirewallService::matches_rule(
+            &row, "1.2.3.4", None, None, "udp"
+        ));
     }
 }

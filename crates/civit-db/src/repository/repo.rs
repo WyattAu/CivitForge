@@ -1,9 +1,9 @@
 #![forbid(unsafe_code)]
 #![allow(clippy::too_many_arguments)]
 
+use super::OrgUsage;
 use crate::error::{DbError, Result};
 use crate::models::{BranchProtectionRule, Release, ReleaseAsset, Repository};
-use super::OrgUsage;
 use uuid::Uuid;
 
 impl super::DbRepository {
@@ -554,6 +554,4 @@ impl super::DbRepository {
         };
         rows.map_err(|e| DbError::Database(format!("admin_list_repos: {e}")))
     }
-
-
 }

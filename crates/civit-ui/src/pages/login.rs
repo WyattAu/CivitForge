@@ -88,21 +88,21 @@ pub fn LoginPage() -> impl IntoView {
                 // For sign-in, use OAuth2/PKCE flow
                 let code_verifier = generate_pkce_verifier();
                 let code_challenge = generate_pkce_challenge(&code_verifier);
-                
+
                 // Store verifier in session storage
                 session_storage_set(PKCE_VERIFIER_KEY, &code_verifier);
-                
+
                 // Generate random state for CSRF protection
                 let state = generate_random_state();
                 session_storage_set(OAUTH_REDIRECT_STATE_KEY, &state);
-                
+
                 // First, we need to authenticate the user to get a session
                 // We'll use the login endpoint to verify credentials, then redirect to OAuth
                 let login_body = LoginRequest {
                     username: username_val,
                     password: password_val,
                 };
-                
+
                 match client.post("/auth/login", &login_body).await {
                     Ok(resp) if resp.status().is_success() => {
                         let text = resp.text().await.unwrap_or_default();
@@ -115,7 +115,7 @@ pub fn LoginPage() -> impl IntoView {
                                 data.token.clone(),
                                 data.user.is_admin,
                             );
-                            
+
                             // Redirect to OAuth authorize endpoint
                             let redirect_uri = get_current_origin();
                             let authorize_url = format!(
@@ -125,7 +125,7 @@ pub fn LoginPage() -> impl IntoView {
                                 code_challenge,
                                 state
                             );
-                            
+
                             // Use the token to make an authenticated request
                             let auth_client = ApiClient::new(Some(data.token));
                             match auth_client.get(&authorize_url).await {
@@ -196,19 +196,19 @@ pub fn LoginPage() -> impl IntoView {
             let window = web_sys::window().expect("browser window available");
             let location = window.location();
             let search = location.search().unwrap_or_default();
-            
+
             // Check if this is an OAuth callback with ?code= parameter
             if search.contains("code=") {
                 let params = parse_url_params(&search);
                 if let Some(code) = params.get("code") {
                     set_loading.set(true);
-                    
+
                     // Get stored PKCE code_verifier
                     let verifier = session_storage_get(PKCE_VERIFIER_KEY);
-                    
+
                     if let Some(code_verifier) = verifier {
                         let client = ApiClient::new(None);
-                        
+
                         // Exchange code for tokens
                         let token_body = serde_json::json!({
                             "grant_type": "authorization_code",
@@ -217,17 +217,25 @@ pub fn LoginPage() -> impl IntoView {
                             "code_verifier": code_verifier,
                             "client_id": OAUTH_CLIENT_ID
                         });
-                        
+
                         match client.post("/oauth/token", &token_body).await {
                             Ok(resp) if resp.status().is_success() => {
                                 let text = resp.text().await.unwrap_or_default();
-                                if let Ok(token_data) = serde_json::from_str::<serde_json::Value>(&text) {
-                                    if let Some(access_token) = token_data.get("access_token").and_then(|v| v.as_str()) {
+                                if let Ok(token_data) =
+                                    serde_json::from_str::<serde_json::Value>(&text)
+                                {
+                                    if let Some(access_token) =
+                                        token_data.get("access_token").and_then(|v| v.as_str())
+                                    {
                                         // Get user info with the token
-                                        let user_client = ApiClient::new(Some(access_token.to_string()));
+                                        let user_client =
+                                            ApiClient::new(Some(access_token.to_string()));
                                         match user_client.get("/auth/me").await {
                                             Ok(me_resp) if me_resp.status().is_success() => {
-                                                if let Ok(user) = me_resp.json::<crate::api::types::AuthUser>().await {
+                                                if let Ok(user) = me_resp
+                                                    .json::<crate::api::types::AuthUser>()
+                                                    .await
+                                                {
                                                     login(
                                                         &auth,
                                                         user.id,
@@ -238,12 +246,16 @@ pub fn LoginPage() -> impl IntoView {
                                                     // Clean up URL and session storage
                                                     let _ = location.set_search("");
                                                     session_storage_remove(PKCE_VERIFIER_KEY);
-                                                    session_storage_remove(OAUTH_REDIRECT_STATE_KEY);
+                                                    session_storage_remove(
+                                                        OAUTH_REDIRECT_STATE_KEY,
+                                                    );
                                                     nav_sig.get()("/repos", Default::default());
                                                 }
                                             }
                                             _ => {
-                                                set_error.set(Some("Failed to fetch user info".to_string()));
+                                                set_error.set(Some(
+                                                    "Failed to fetch user info".to_string(),
+                                                ));
                                             }
                                         }
                                     }
@@ -259,7 +271,9 @@ pub fn LoginPage() -> impl IntoView {
                         }
                         set_loading.set(false);
                     } else {
-                        set_error.set(Some("Missing PKCE verifier. Please try signing in again.".to_string()));
+                        set_error.set(Some(
+                            "Missing PKCE verifier. Please try signing in again.".to_string(),
+                        ));
                     }
                 }
             }
@@ -416,13 +430,13 @@ fn generate_pkce_verifier() -> String {
 /// Generate PKCE code challenge from verifier using SHA256 + base64url
 #[cfg(feature = "csr")]
 fn generate_pkce_challenge(verifier: &str) -> String {
-    use sha2::{Digest, Sha256};
     use base64::Engine;
-    
+    use sha2::{Digest, Sha256};
+
     let mut hasher = Sha256::new();
     hasher.update(verifier.as_bytes());
     let result = hasher.finalize();
-    
+
     base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(result)
 }
 

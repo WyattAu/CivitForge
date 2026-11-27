@@ -6,9 +6,9 @@ use leptos_router::hooks::use_params_map;
 
 use crate::api::client::ApiClient;
 use crate::api::types::{
-    CreatePrCommentBody, InlineDiffResponse, MergePullRequestBody, MergeResponse,
-    MergeabilityResponse, PrDiffResponse, PullRequestResponse, UpdatePullRequestBody,
-    CodeSuggestionResponse, CreateCodeSuggestionBody,
+    CodeSuggestionResponse, CreateCodeSuggestionBody, CreatePrCommentBody, InlineDiffResponse,
+    MergePullRequestBody, MergeResponse, MergeabilityResponse, PrDiffResponse, PullRequestResponse,
+    UpdatePullRequestBody,
 };
 use crate::components::{Badge, BadgeColor, Button, ButtonVariant, Card, ErrorBanner, Spinner};
 use crate::state::auth::use_auth;

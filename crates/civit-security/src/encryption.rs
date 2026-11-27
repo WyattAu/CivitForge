@@ -209,7 +209,10 @@ impl EncryptionService {
 
     // ── Base key management ────────────────────────────────────────────────
 
-    pub async fn create_key(&self, input: CreateEncryptionKey) -> Result<EncryptionKey, sqlx::Error> {
+    pub async fn create_key(
+        &self,
+        input: CreateEncryptionKey,
+    ) -> Result<EncryptionKey, sqlx::Error> {
         let algorithm = input.algorithm.unwrap_or_else(|| "AES-256-GCM".into());
 
         let row = sqlx::query_as::<_, EncryptionKeyRow>(
@@ -249,7 +252,11 @@ impl EncryptionService {
         Ok(rows.into_iter().map(|r| r.into()).collect())
     }
 
-    pub async fn rotate_key(&self, id: Uuid, new_material: Vec<u8>) -> Result<EncryptionKey, sqlx::Error> {
+    pub async fn rotate_key(
+        &self,
+        id: Uuid,
+        new_material: Vec<u8>,
+    ) -> Result<EncryptionKey, sqlx::Error> {
         let row = sqlx::query_as::<_, EncryptionKeyRow>(
             r#"UPDATE encryption_keys SET
              key_material = $2,
@@ -318,10 +325,7 @@ impl EncryptionService {
         Ok(row.into())
     }
 
-    pub async fn decrypt_data(
-        &self,
-        payload_id: Uuid,
-    ) -> Result<Vec<u8>, sqlx::Error> {
+    pub async fn decrypt_data(&self, payload_id: Uuid) -> Result<Vec<u8>, sqlx::Error> {
         #[derive(sqlx::FromRow)]
         struct DecryptRow {
             encrypted_data: Vec<u8>,
@@ -340,7 +344,11 @@ impl EncryptionService {
         .await?
         .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
-        Ok(decrypt_aes_gcm(&row.encrypted_data, &row.key_material, &row.iv))
+        Ok(decrypt_aes_gcm(
+            &row.encrypted_data,
+            &row.key_material,
+            &row.iv,
+        ))
     }
 
     pub async fn get_encrypted_data_by_reference(
@@ -361,7 +369,11 @@ impl EncryptionService {
         Ok(row.map(|r| r.into()))
     }
 
-    pub async fn needs_rotation(&self, key_id: Uuid, max_age_days: i64) -> Result<bool, sqlx::Error> {
+    pub async fn needs_rotation(
+        &self,
+        key_id: Uuid,
+        max_age_days: i64,
+    ) -> Result<bool, sqlx::Error> {
         #[derive(sqlx::FromRow)]
         struct RotationRow {
             rotation_date: Option<DateTime<Utc>>,
@@ -725,10 +737,7 @@ impl EncryptionService {
         })
     }
 
-    pub async fn get_key_usage(
-        &self,
-        key_id: Uuid,
-    ) -> Result<Vec<KeyUsageEntry>, sqlx::Error> {
+    pub async fn get_key_usage(&self, key_id: Uuid) -> Result<Vec<KeyUsageEntry>, sqlx::Error> {
         #[derive(sqlx::FromRow)]
         struct UsageRow {
             id: Uuid,
@@ -803,9 +812,7 @@ impl EncryptionService {
         })
     }
 
-    pub async fn get_rotation_schedules(
-        &self,
-    ) -> Result<Vec<RotationScheduleEntry>, sqlx::Error> {
+    pub async fn get_rotation_schedules(&self) -> Result<Vec<RotationScheduleEntry>, sqlx::Error> {
         #[derive(sqlx::FromRow)]
         struct ScheduleRow {
             id: Uuid,
@@ -852,12 +859,11 @@ impl EncryptionService {
             name: String,
         }
 
-        let key = sqlx::query_as::<_, KeyInfo>(
-            r#"SELECT id, name FROM encryption_keys WHERE id = $1"#,
-        )
-        .bind(key_id)
-        .fetch_optional(&self.pool)
-        .await?;
+        let key =
+            sqlx::query_as::<_, KeyInfo>(r#"SELECT id, name FROM encryption_keys WHERE id = $1"#)
+                .bind(key_id)
+                .fetch_optional(&self.pool)
+                .await?;
 
         if let Some(k) = key {
             let total_ops: (i64,) = sqlx::query_as(
@@ -918,11 +924,9 @@ impl EncryptionService {
         &self,
         report_type: &str,
     ) -> Result<ComplianceReportEntry, sqlx::Error> {
-        let key_count: (i64,) = sqlx::query_as(
-            r#"SELECT COUNT(*) FROM encryption_keys"#,
-        )
-        .fetch_one(&self.pool)
-        .await?;
+        let key_count: (i64,) = sqlx::query_as(r#"SELECT COUNT(*) FROM encryption_keys"#)
+            .fetch_one(&self.pool)
+            .await?;
 
         let keys_needing_rotation: (i64,) = sqlx::query_as(
             r#"SELECT COUNT(*) FROM encryption_key_rotation_schedules_v20
@@ -1126,9 +1130,9 @@ impl EncryptionService {
             created_at: DateTime<Utc>,
         }
 
-        let rows = match (key_id, principal_id) {
-            (Some(kid), Some(pid)) => {
-                sqlx::query_as::<_, AuditRow>(
+        let rows =
+            match (key_id, principal_id) {
+                (Some(kid), Some(pid)) => sqlx::query_as::<_, AuditRow>(
                     r#"SELECT id, key_id, operation, principal_id, success, ip_address, created_at
                      FROM encryption_audit_log_v21
                      WHERE key_id = $1 AND principal_id = $2
@@ -1139,10 +1143,8 @@ impl EncryptionService {
                 .bind(pid)
                 .bind(limit)
                 .fetch_all(&self.pool)
-                .await?
-            }
-            (Some(kid), None) => {
-                sqlx::query_as::<_, AuditRow>(
+                .await?,
+                (Some(kid), None) => sqlx::query_as::<_, AuditRow>(
                     r#"SELECT id, key_id, operation, principal_id, success, ip_address, created_at
                      FROM encryption_audit_log_v21
                      WHERE key_id = $1
@@ -1152,10 +1154,8 @@ impl EncryptionService {
                 .bind(kid)
                 .bind(limit)
                 .fetch_all(&self.pool)
-                .await?
-            }
-            (None, Some(pid)) => {
-                sqlx::query_as::<_, AuditRow>(
+                .await?,
+                (None, Some(pid)) => sqlx::query_as::<_, AuditRow>(
                     r#"SELECT id, key_id, operation, principal_id, success, ip_address, created_at
                      FROM encryption_audit_log_v21
                      WHERE principal_id = $1
@@ -1165,10 +1165,8 @@ impl EncryptionService {
                 .bind(pid)
                 .bind(limit)
                 .fetch_all(&self.pool)
-                .await?
-            }
-            (None, None) => {
-                sqlx::query_as::<_, AuditRow>(
+                .await?,
+                (None, None) => sqlx::query_as::<_, AuditRow>(
                     r#"SELECT id, key_id, operation, principal_id, success, ip_address, created_at
                      FROM encryption_audit_log_v21
                      ORDER BY created_at DESC
@@ -1176,9 +1174,8 @@ impl EncryptionService {
                 )
                 .bind(limit)
                 .fetch_all(&self.pool)
-                .await?
-            }
-        };
+                .await?,
+            };
 
         Ok(rows
             .into_iter()
@@ -1206,12 +1203,11 @@ impl EncryptionService {
             name: String,
         }
 
-        let key = sqlx::query_as::<_, KeyInfo>(
-            r#"SELECT id, name FROM encryption_keys WHERE id = $1"#,
-        )
-        .bind(key_id)
-        .fetch_optional(&self.pool)
-        .await?;
+        let key =
+            sqlx::query_as::<_, KeyInfo>(r#"SELECT id, name FROM encryption_keys WHERE id = $1"#)
+                .bind(key_id)
+                .fetch_optional(&self.pool)
+                .await?;
 
         if let Some(k) = key {
             let total_ops: (i64,) = sqlx::query_as(
@@ -1270,11 +1266,9 @@ impl EncryptionService {
         &self,
         report_type: &str,
     ) -> Result<ComplianceReport, sqlx::Error> {
-        let total_keys: (i64,) = sqlx::query_as(
-            r#"SELECT COUNT(*) FROM encryption_keys"#,
-        )
-        .fetch_one(&self.pool)
-        .await?;
+        let total_keys: (i64,) = sqlx::query_as(r#"SELECT COUNT(*) FROM encryption_keys"#)
+            .fetch_one(&self.pool)
+            .await?;
 
         let keys_with_acl: (i64,) = sqlx::query_as(
             r#"SELECT COUNT(DISTINCT key_id) FROM encryption_key_access_control_v21"#,
@@ -1289,11 +1283,10 @@ impl EncryptionService {
         .fetch_one(&self.pool)
         .await?;
 
-        let total_audit_entries: (i64,) = sqlx::query_as(
-            r#"SELECT COUNT(*) FROM encryption_audit_log_v21"#,
-        )
-        .fetch_one(&self.pool)
-        .await?;
+        let total_audit_entries: (i64,) =
+            sqlx::query_as(r#"SELECT COUNT(*) FROM encryption_audit_log_v21"#)
+                .fetch_one(&self.pool)
+                .await?;
 
         let keys_without_acl = total_keys.0 - keys_with_acl.0;
         let compliance_score = if total_keys.0 > 0 {

@@ -1,9 +1,9 @@
 #![forbid(unsafe_code)]
 
 use chrono::{DateTime, Utc};
+use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use parking_lot::Mutex;
 use uuid::Uuid;
 
 /// A deduplicated error record.
@@ -125,9 +125,9 @@ impl ErrorTracker {
                     .iter()
                     .min_by_key(|(_, e)| e.first_seen_at)
                     .map(|(k, _)| k.clone())
-                {
-                    errors.remove(&oldest_key);
-                }
+            {
+                errors.remove(&oldest_key);
+            }
 
             let record = ErrorRecord {
                 id: Uuid::new_v4(),
@@ -161,11 +161,7 @@ impl ErrorTracker {
     /// Get all unresolved errors.
     pub fn unresolved_errors(&self) -> Vec<ErrorRecord> {
         let errors = self.errors.lock();
-        errors
-            .values()
-            .filter(|e| !e.resolved)
-            .cloned()
-            .collect()
+        errors.values().filter(|e| !e.resolved).cloned().collect()
     }
 
     /// Get all errors.
@@ -244,7 +240,10 @@ fn truncate_stack(stack: &str, max_frames: usize) -> String {
         stack.to_string()
     } else {
         let truncated: String = lines[..max_frames].join("\n");
-        format!("{truncated}\n... ({} more frames)", lines.len() - max_frames)
+        format!(
+            "{truncated}\n... ({} more frames)",
+            lines.len() - max_frames
+        )
     }
 }
 
@@ -377,7 +376,10 @@ mod tests {
 
     #[test]
     fn test_truncate_stack() {
-        let stack = (0..100).map(|i| format!("frame-{i}")).collect::<Vec<_>>().join("\n");
+        let stack = (0..100)
+            .map(|i| format!("frame-{i}"))
+            .collect::<Vec<_>>()
+            .join("\n");
         let truncated = truncate_stack(&stack, 5);
         assert!(truncated.contains("... (95 more frames)"));
     }

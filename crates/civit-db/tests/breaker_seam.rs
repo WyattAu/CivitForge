@@ -26,8 +26,15 @@ fn standard_preset_matches_pool_documentation() {
     let cfg = CircuitBreakerConfig::standard();
     assert_eq!(cfg.consecutive_failures, 5, "pool comment: 5 failures");
     assert_eq!(cfg.sliding_window_size, 10, "pool comment: 10 window");
-    assert_eq!(cfg.half_open_max_calls, 3, "pool comment: 3 half-open probes");
-    assert_eq!(cfg.backoff.initial_wait(), Duration::from_secs(30), "pool comment: 30s wait");
+    assert_eq!(
+        cfg.half_open_max_calls, 3,
+        "pool comment: 3 half-open probes"
+    );
+    assert_eq!(
+        cfg.backoff.initial_wait(),
+        Duration::from_secs(30),
+        "pool comment: 30s wait"
+    );
 }
 
 #[test]
@@ -60,13 +67,21 @@ fn success_resets_streak_and_closes_from_half_open() {
 
     breaker.record_failure();
     breaker.record_failure();
-    assert_eq!(breaker.state(), State::Closed, "streak below threshold stays closed");
+    assert_eq!(
+        breaker.state(),
+        State::Closed,
+        "streak below threshold stays closed"
+    );
 
     breaker.record_success();
     for _ in 0..2 {
         breaker.record_failure();
     }
-    assert_eq!(breaker.state(), State::Closed, "success resets the failure streak");
+    assert_eq!(
+        breaker.state(),
+        State::Closed,
+        "success resets the failure streak"
+    );
 
     for _ in 0..3 {
         breaker.record_failure();
@@ -75,7 +90,11 @@ fn success_resets_streak_and_closes_from_half_open() {
     breaker.record_success();
     breaker.record_success();
     breaker.record_success();
-    assert_eq!(breaker.state(), State::Closed, "success_threshold probes close");
+    assert_eq!(
+        breaker.state(),
+        State::Closed,
+        "success_threshold probes close"
+    );
 }
 
 #[test]

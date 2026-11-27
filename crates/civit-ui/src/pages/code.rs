@@ -270,7 +270,8 @@ fn BlameRow(line: BlameLineData, owner: String, repo: String) -> impl IntoView {
             let _ = js_sys::eval(&js_code);
             set_copied.set(true);
             let _ = js_sys::Promise::resolve(
-                &js_sys::eval("new Promise(r => setTimeout(r, 1500))").expect("operation should succeed"),
+                &js_sys::eval("new Promise(r => setTimeout(r, 1500))")
+                    .expect("operation should succeed"),
             )
             .await;
             set_copied.set(false);
@@ -966,7 +967,9 @@ pub fn CodePage() -> impl IntoView {
                     set_error.set(Some(sanitize_error(msg)));
                 }
                 Err(_) => {
-                    set_error.set(Some(sanitize_error("Connection failed. Check your internet.")));
+                    set_error.set(Some(sanitize_error(
+                        "Connection failed. Check your internet.",
+                    )));
                 }
             }
         } else {
@@ -1079,7 +1082,9 @@ pub fn CodePage() -> impl IntoView {
                     set_error.set(Some(sanitize_error(msg)));
                 }
                 Err(_) => {
-                    set_error.set(Some(sanitize_error("Connection failed. Check your internet.")));
+                    set_error.set(Some(sanitize_error(
+                        "Connection failed. Check your internet.",
+                    )));
                 }
             }
         }

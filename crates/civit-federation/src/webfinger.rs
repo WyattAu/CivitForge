@@ -25,9 +25,7 @@ pub struct Link {
 /// remote server is unreachable, ensuring callers always get a usable result.
 pub async fn resolve_webfinger(domain: &str, username: &str) -> Result<WebFingerResponse> {
     if domain.is_empty() || username.is_empty() {
-        return Err(FedError(
-            "domain and username must be non-empty".into(),
-        ));
+        return Err(FedError("domain and username must be non-empty".into()));
     }
 
     let resource = format!("acct:{username}@{domain}");
@@ -169,9 +167,7 @@ pub fn verify_http_signature(
     headers: &HashMap<String, String>,
 ) -> Result<bool> {
     if signature.key_id.is_empty() || signature.signature.is_empty() {
-        return Err(FedError(
-            "key_id and signature must be non-empty".into(),
-        ));
+        return Err(FedError("key_id and signature must be non-empty".into()));
     }
 
     let mut hasher = Sha256::new();
@@ -201,9 +197,7 @@ pub fn verify_http_signature_ed25519(
     headers: &HashMap<String, String>,
 ) -> Result<bool> {
     if signature.key_id.is_empty() || signature.signature.is_empty() {
-        return Err(FedError(
-            "key_id and signature must be non-empty".into(),
-        ));
+        return Err(FedError("key_id and signature must be non-empty".into()));
     }
 
     let mut message = Vec::new();
@@ -240,9 +234,7 @@ pub fn create_http_signature(
     headers: &HashMap<String, String>,
 ) -> Result<HttpSignature> {
     if key_id.is_empty() || private_key.is_empty() {
-        return Err(FedError(
-            "key_id and private_key must be non-empty".into(),
-        ));
+        return Err(FedError("key_id and private_key must be non-empty".into()));
     }
 
     let mut hasher = Sha256::new();

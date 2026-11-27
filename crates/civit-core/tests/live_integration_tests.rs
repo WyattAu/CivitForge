@@ -4,6 +4,11 @@
 //!
 //! Set `CIVITFORGE_URL` to override the default server address.
 //! All tests create unique resources and clean up after themselves.
+//!
+//! #[ignore]-gated: the default target (http://192.168.1.191:8080, the
+//! retired CI box) is offline. Run against a live deployment with:
+//!   CIVITFORGE_URL=http://<host>:8080 cargo test -p civit-core \
+//!     --test live_integration_tests -- --ignored
 
 use reqwest::{Client, StatusCode};
 use serde_json::{Value, json};
@@ -269,6 +274,7 @@ async fn login_user(username: &str, password: &str) -> (StatusCode, Value) {
 // 1. Authentication Flow
 // ---------------------------------------------------------------------------
 
+#[ignore = "requires a live CivitForge server (CIVITFORGE_URL); run with --ignored"]
 #[tokio::test]
 async fn test_register_and_login() {
     let id = unique_id();
@@ -310,6 +316,7 @@ async fn test_register_and_login() {
     assert!(json["token"].as_str().is_some());
 }
 
+#[ignore = "requires a live CivitForge server (CIVITFORGE_URL); run with --ignored"]
 #[tokio::test]
 async fn test_login_wrong_password() {
     let id = unique_id();
@@ -323,6 +330,7 @@ async fn test_login_wrong_password() {
     assert_eq!(status, StatusCode::UNAUTHORIZED);
 }
 
+#[ignore = "requires a live CivitForge server (CIVITFORGE_URL); run with --ignored"]
 #[tokio::test]
 async fn test_duplicate_register() {
     let id = unique_id();
@@ -337,6 +345,7 @@ async fn test_duplicate_register() {
     assert_eq!(status, StatusCode::UNAUTHORIZED);
 }
 
+#[ignore = "requires a live CivitForge server (CIVITFORGE_URL); run with --ignored"]
 #[tokio::test]
 async fn test_me_no_token() {
     let base = base_url();
@@ -349,6 +358,7 @@ async fn test_me_no_token() {
     );
 }
 
+#[ignore = "requires a live CivitForge server (CIVITFORGE_URL); run with --ignored"]
 #[tokio::test]
 async fn test_oauth2_flow() {
     let id = unique_id();
@@ -444,6 +454,7 @@ async fn create_repo_helper(token: &str, owner: &str, name: &str) -> Value {
     json
 }
 
+#[ignore = "requires a live CivitForge server (CIVITFORGE_URL); run with --ignored"]
 #[tokio::test]
 async fn test_repo_crud() {
     let id = unique_id();
@@ -518,6 +529,7 @@ async fn test_repo_crud() {
     assert_eq!(status, StatusCode::NOT_FOUND);
 }
 
+#[ignore = "requires a live CivitForge server (CIVITFORGE_URL); run with --ignored"]
 #[tokio::test]
 async fn test_fork_repo() {
     let id = unique_id();
@@ -573,6 +585,7 @@ async fn test_fork_repo() {
 // 3. Issue Operations
 // ---------------------------------------------------------------------------
 
+#[ignore = "requires a live CivitForge server (CIVITFORGE_URL); run with --ignored"]
 #[tokio::test]
 async fn test_issue_crud() {
     let id = unique_id();
@@ -660,6 +673,7 @@ async fn test_issue_crud() {
     .await;
 }
 
+#[ignore = "requires a live CivitForge server (CIVITFORGE_URL); run with --ignored"]
 #[tokio::test]
 async fn test_issue_pin_lock() {
     let id = unique_id();
@@ -711,6 +725,7 @@ async fn test_issue_pin_lock() {
 // 4. Pull Request Operations
 // ---------------------------------------------------------------------------
 
+#[ignore = "requires a live CivitForge server (CIVITFORGE_URL); run with --ignored"]
 #[tokio::test]
 async fn test_pr_crud() {
     let id = unique_id();
@@ -761,6 +776,7 @@ async fn test_pr_crud() {
     .await;
 }
 
+#[ignore = "requires a live CivitForge server (CIVITFORGE_URL); run with --ignored"]
 #[tokio::test]
 async fn test_pr_review_and_merge() {
     let id = unique_id();
@@ -821,6 +837,7 @@ async fn test_pr_review_and_merge() {
 // 5. CI/CD Pipeline Operations
 // ---------------------------------------------------------------------------
 
+#[ignore = "requires a live CivitForge server (CIVITFORGE_URL); run with --ignored"]
 #[tokio::test]
 async fn test_pipeline_list() {
     let id = unique_id();
@@ -846,6 +863,7 @@ async fn test_pipeline_list() {
     .await;
 }
 
+#[ignore = "requires a live CivitForge server (CIVITFORGE_URL); run with --ignored"]
 #[tokio::test]
 async fn test_pipeline_schedules() {
     let id = unique_id();
@@ -878,6 +896,7 @@ async fn test_pipeline_schedules() {
 // 6. Webhook Operations
 // ---------------------------------------------------------------------------
 
+#[ignore = "requires a live CivitForge server (CIVITFORGE_URL); run with --ignored"]
 #[tokio::test]
 async fn test_webhook_crud() {
     let id = unique_id();
@@ -938,6 +957,7 @@ async fn test_webhook_crud() {
 // 7. Search Operations
 // ---------------------------------------------------------------------------
 
+#[ignore = "requires a live CivitForge server (CIVITFORGE_URL); run with --ignored"]
 #[tokio::test]
 async fn test_global_search() {
     let id = unique_id();
@@ -960,6 +980,7 @@ async fn test_global_search() {
     assert_eq!(status, StatusCode::OK);
 }
 
+#[ignore = "requires a live CivitForge server (CIVITFORGE_URL); run with --ignored"]
 #[tokio::test]
 async fn test_repo_search() {
     let id = unique_id();
@@ -995,6 +1016,7 @@ async fn test_repo_search() {
 // 8. Admin Operations
 // ---------------------------------------------------------------------------
 
+#[ignore = "requires a live CivitForge server (CIVITFORGE_URL); run with --ignored"]
 #[tokio::test]
 async fn test_admin_list_users() {
     let id = unique_id();
@@ -1016,6 +1038,7 @@ async fn test_admin_list_users() {
     );
 }
 
+#[ignore = "requires a live CivitForge server (CIVITFORGE_URL); run with --ignored"]
 #[tokio::test]
 async fn test_admin_site_settings() {
     let base = base_url();
@@ -1052,6 +1075,7 @@ async fn test_admin_site_settings() {
 // 9. Health & Misc
 // ---------------------------------------------------------------------------
 
+#[ignore = "requires a live CivitForge server (CIVITFORGE_URL); run with --ignored"]
 #[tokio::test]
 async fn test_health_endpoint() {
     let base = base_url();
@@ -1061,6 +1085,7 @@ async fn test_health_endpoint() {
     assert_eq!(status, StatusCode::OK);
 }
 
+#[ignore = "requires a live CivitForge server (CIVITFORGE_URL); run with --ignored"]
 #[tokio::test]
 async fn test_notifications() {
     let id = unique_id();
@@ -1084,6 +1109,7 @@ async fn test_notifications() {
     assert_eq!(json["count"], 0);
 }
 
+#[ignore = "requires a live CivitForge server (CIVITFORGE_URL); run with --ignored"]
 #[tokio::test]
 async fn test_activity_feed() {
     let id = unique_id();
@@ -1099,6 +1125,7 @@ async fn test_activity_feed() {
     assert_eq!(status, StatusCode::OK);
 }
 
+#[ignore = "requires a live CivitForge server (CIVITFORGE_URL); run with --ignored"]
 #[tokio::test]
 async fn test_user_profile() {
     let id = unique_id();
@@ -1125,6 +1152,7 @@ async fn test_user_profile() {
     assert_eq!(json["display_name"], "Live Test User");
 }
 
+#[ignore = "requires a live CivitForge server (CIVITFORGE_URL); run with --ignored"]
 #[tokio::test]
 async fn test_labels_and_milestones() {
     let id = unique_id();
@@ -1173,6 +1201,7 @@ async fn test_labels_and_milestones() {
     .await;
 }
 
+#[ignore = "requires a live CivitForge server (CIVITFORGE_URL); run with --ignored"]
 #[tokio::test]
 async fn test_wiki_crud() {
     let id = unique_id();
@@ -1213,6 +1242,7 @@ async fn test_wiki_crud() {
     .await;
 }
 
+#[ignore = "requires a live CivitForge server (CIVITFORGE_URL); run with --ignored"]
 #[tokio::test]
 async fn test_releases() {
     let id = unique_id();
@@ -1253,6 +1283,7 @@ async fn test_releases() {
     .await;
 }
 
+#[ignore = "requires a live CivitForge server (CIVITFORGE_URL); run with --ignored"]
 #[tokio::test]
 async fn test_environments_and_deployments() {
     let id = unique_id();
@@ -1330,6 +1361,7 @@ async fn test_environments_and_deployments() {
     .await;
 }
 
+#[ignore = "requires a live CivitForge server (CIVITFORGE_URL); run with --ignored"]
 #[tokio::test]
 async fn test_branch_protection() {
     let id = unique_id();
@@ -1374,6 +1406,7 @@ async fn test_branch_protection() {
     .await;
 }
 
+#[ignore = "requires a live CivitForge server (CIVITFORGE_URL); run with --ignored"]
 #[tokio::test]
 async fn test_merge_queue() {
     let id = unique_id();

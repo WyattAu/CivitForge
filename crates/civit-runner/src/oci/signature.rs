@@ -220,7 +220,11 @@ mod tests {
     fn test_verification_status_display() {
         assert_eq!(VerificationStatus::Valid.to_string(), "valid");
         assert!(VerificationStatus::KeyNotFound.to_string().contains("key"));
-        assert!(VerificationStatus::NoSignature.to_string().contains("no signature"));
+        assert!(
+            VerificationStatus::NoSignature
+                .to_string()
+                .contains("no signature")
+        );
     }
 
     #[test]

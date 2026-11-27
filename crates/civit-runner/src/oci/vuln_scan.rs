@@ -84,10 +84,26 @@ impl VulnScanResult {
 
     /// Compute severity counts from findings.
     pub fn compute_counts(&mut self) {
-        self.critical_count = self.findings.iter().filter(|f| f.severity == VulnSeverity::Critical).count();
-        self.high_count = self.findings.iter().filter(|f| f.severity == VulnSeverity::High).count();
-        self.medium_count = self.findings.iter().filter(|f| f.severity == VulnSeverity::Medium).count();
-        self.low_count = self.findings.iter().filter(|f| f.severity == VulnSeverity::Low).count();
+        self.critical_count = self
+            .findings
+            .iter()
+            .filter(|f| f.severity == VulnSeverity::Critical)
+            .count();
+        self.high_count = self
+            .findings
+            .iter()
+            .filter(|f| f.severity == VulnSeverity::High)
+            .count();
+        self.medium_count = self
+            .findings
+            .iter()
+            .filter(|f| f.severity == VulnSeverity::Medium)
+            .count();
+        self.low_count = self
+            .findings
+            .iter()
+            .filter(|f| f.severity == VulnSeverity::Low)
+            .count();
         self.total_vulns = self.findings.len();
     }
 

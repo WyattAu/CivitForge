@@ -792,12 +792,11 @@ pub async fn is_environment_locked(
     pool: &sqlx::PgPool,
     environment_id: Uuid,
 ) -> std::result::Result<bool, sqlx::Error> {
-    let row: Option<(i64,)> = sqlx::query_as(
-        "SELECT COUNT(*) FROM deployment_locks WHERE environment_id = $1",
-    )
-    .bind(environment_id)
-    .fetch_optional(pool)
-    .await?;
+    let row: Option<(i64,)> =
+        sqlx::query_as("SELECT COUNT(*) FROM deployment_locks WHERE environment_id = $1")
+            .bind(environment_id)
+            .fetch_optional(pool)
+            .await?;
     Ok(row.map(|(c,)| c > 0).unwrap_or(false))
 }
 
@@ -977,12 +976,11 @@ pub async fn is_deployment_approved(
     deployment_id: Uuid,
     environment_id: Uuid,
 ) -> std::result::Result<bool, sqlx::Error> {
-    let rules: Option<ApprovalRuleRow> = sqlx::query_as(
-        "SELECT * FROM environment_approval_rules WHERE environment_id = $1",
-    )
-    .bind(environment_id)
-    .fetch_optional(pool)
-    .await?;
+    let rules: Option<ApprovalRuleRow> =
+        sqlx::query_as("SELECT * FROM environment_approval_rules WHERE environment_id = $1")
+            .bind(environment_id)
+            .fetch_optional(pool)
+            .await?;
 
     let required = rules.map(|r| r.required_approvers).unwrap_or(0);
     if required == 0 {
@@ -1268,19 +1266,17 @@ pub async fn compare_environments(
     env_id_a: Uuid,
     env_id_b: Uuid,
 ) -> std::result::Result<serde_json::Value, sqlx::Error> {
-    let env_a: Option<EnvironmentRow> = sqlx::query_as(
-        "SELECT * FROM pipeline_environments WHERE id = $1",
-    )
-    .bind(env_id_a)
-    .fetch_optional(pool)
-    .await?;
+    let env_a: Option<EnvironmentRow> =
+        sqlx::query_as("SELECT * FROM pipeline_environments WHERE id = $1")
+            .bind(env_id_a)
+            .fetch_optional(pool)
+            .await?;
 
-    let env_b: Option<EnvironmentRow> = sqlx::query_as(
-        "SELECT * FROM pipeline_environments WHERE id = $1",
-    )
-    .bind(env_id_b)
-    .fetch_optional(pool)
-    .await?;
+    let env_b: Option<EnvironmentRow> =
+        sqlx::query_as("SELECT * FROM pipeline_environments WHERE id = $1")
+            .bind(env_id_b)
+            .fetch_optional(pool)
+            .await?;
 
     match (env_a, env_b) {
         (Some(a), Some(b)) => {
@@ -2330,13 +2326,12 @@ pub async fn compare_deployments_v19(
     deployment_id_a: Uuid,
     deployment_id_b: Uuid,
 ) -> std::result::Result<serde_json::Value, sqlx::Error> {
-    let rows: Vec<DeploymentHistoryV19Row> = sqlx::query_as(
-        "SELECT * FROM environment_deployment_history_v19 WHERE id IN ($1, $2)",
-    )
-    .bind(deployment_id_a)
-    .bind(deployment_id_b)
-    .fetch_all(pool)
-    .await?;
+    let rows: Vec<DeploymentHistoryV19Row> =
+        sqlx::query_as("SELECT * FROM environment_deployment_history_v19 WHERE id IN ($1, $2)")
+            .bind(deployment_id_a)
+            .bind(deployment_id_b)
+            .fetch_all(pool)
+            .await?;
 
     let a = rows.iter().find(|r| r.id == deployment_id_a);
     let b = rows.iter().find(|r| r.id == deployment_id_b);

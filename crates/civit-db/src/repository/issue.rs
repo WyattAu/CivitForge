@@ -91,7 +91,8 @@ impl super::DbRepository {
         actor_id: Uuid,
     ) -> Result<Vec<i32>> {
         let text = format!("{pr_title}\n{pr_body}");
-        let re = regex::Regex::new(r"(?i)(?:fix(?:es|ed)?|closes?|resolves?)\s+#(\d+)").expect("valid regex pattern");
+        let re = regex::Regex::new(r"(?i)(?:fix(?:es|ed)?|closes?|resolves?)\s+#(\d+)")
+            .expect("valid regex pattern");
         let issue_numbers: Vec<i32> = re
             .captures_iter(&text)
             .filter_map(|c| c.get(1)?.as_str().parse::<i32>().ok())
@@ -189,11 +190,7 @@ impl super::DbRepository {
         Ok(row)
     }
 
-    pub async fn delete_issue_template(
-        &self,
-        template_id: Uuid,
-        repo_id: Uuid,
-    ) -> Result<()> {
+    pub async fn delete_issue_template(&self, template_id: Uuid, repo_id: Uuid) -> Result<()> {
         sqlx::query("DELETE FROM issue_templates WHERE id = $1 AND repo_id = $2")
             .bind(template_id)
             .bind(repo_id)
@@ -202,6 +199,4 @@ impl super::DbRepository {
             .map_err(|e| DbError::Database(format!("delete_issue_template: {e}")))?;
         Ok(())
     }
-
-
 }

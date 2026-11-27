@@ -14,7 +14,10 @@ const PASSWORD: &str = "hunter2-but-database-safe";
 fn password_hash_and_verify_round_trip() {
     let hash = hash_password(PASSWORD).expect("hashing must succeed");
     assert_ne!(hash, PASSWORD);
-    assert!(verify_password(PASSWORD, &hash), "correct password verifies");
+    assert!(
+        verify_password(PASSWORD, &hash),
+        "correct password verifies"
+    );
 }
 
 #[test]
@@ -50,12 +53,18 @@ fn jwt_rejects_token_signed_with_other_secret() {
     let a = JwtService::new("secret-one-0123456789abcdef-32bytes", 1).expect("a");
     let b = JwtService::new("secret-two-0123456789abcdef-32bytes", 1).expect("b");
     let token = a.generate_token("u", "n", "member", None).expect("token");
-    assert!(b.validate_token(&token).is_err(), "cross-secret token must fail");
+    assert!(
+        b.validate_token(&token).is_err(),
+        "cross-secret token must fail"
+    );
 }
 
 #[test]
 fn jwt_extract_bearer_parses_authorization_header() {
-    assert_eq!(JwtService::extract_bearer("Bearer abc.def.ghi"), Some("abc.def.ghi"));
+    assert_eq!(
+        JwtService::extract_bearer("Bearer abc.def.ghi"),
+        Some("abc.def.ghi")
+    );
     assert_eq!(JwtService::extract_bearer("Basic dXNlcjpwYXNz"), None);
     assert_eq!(JwtService::extract_bearer(""), None);
 }

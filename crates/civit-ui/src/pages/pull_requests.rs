@@ -6,7 +6,9 @@ use leptos_router::hooks::use_params_map;
 
 use crate::api::client::ApiClient;
 use crate::api::types::{CreatePullRequestBody, PullRequestListResponse};
-use crate::components::{Badge, Button, ButtonVariant, Card, EmptyState, ErrorBanner, Spinner, TabItem, Tabs};
+use crate::components::{
+    Badge, Button, ButtonVariant, Card, EmptyState, ErrorBanner, Spinner, TabItem, Tabs,
+};
 use crate::state::auth::use_auth;
 use crate::utils::*;
 

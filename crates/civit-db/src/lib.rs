@@ -8,23 +8,21 @@ pub mod pool_config;
 pub mod replica_config;
 pub mod repository;
 pub mod session;
+pub mod session_consistency;
 
 pub use error::{DbError, Result};
 pub use models::{
-    ActivityEvent, BranchProtectionRule, EmailVerificationCode, Issue, Org, Pipeline, PrComment,
-    PrReviewer, PrStatusCheck, PrTimeline, PullRequest, Release, ReleaseAsset, Repository, SshKey,
-    Team, TeamMember, User, WebAuthnCredential, FeatureFlag, FeatureFlagEvent, AdminDashboardConfig,
-    DatabaseBackup, DatabaseRecoveryPoint, DataArchive, DataMigration,
-    ApiDocsV9, ApiDocsV10, ApiDocsV11, ApiDocsV12,
-    RateLimitTierV7, RateLimitTierV8, RateLimitTierV9, RateLimitTierV10,
-    RateLimitAlertV5, RateLimitAlertV6, RateLimitAlertV7,
-    ApiAnalyticV10, ApiAnalyticV11, ApiAnalyticV12, ApiAnalyticV13,
-    TestSuiteMetricV20, TestSuiteBaselineV20,
-    CodeQualityMetricV20, CodeQualityThresholdV20,
-    PerformanceTestAlertV21, PerformanceTestAlertHistoryV21,
+    ActivityEvent, AdminDashboardConfig, ApiAnalyticV10, ApiAnalyticV11, ApiAnalyticV12,
+    ApiAnalyticV13, ApiDocsV9, ApiDocsV10, ApiDocsV11, ApiDocsV12,
+    AutomationRuleExecutionHistoryV21, AutomationRulePerformanceV21, BranchProtectionRule,
+    CodeQualityMetricV20, CodeQualityThresholdV20, DataArchive, DataMigration, DatabaseBackup,
+    DatabaseRecoveryPoint, EmailVerificationCode, FeatureFlag, FeatureFlagEvent, Issue, Org,
+    PerformanceTestAlertHistoryV21, PerformanceTestAlertV21, Pipeline, PrComment, PrReviewer,
+    PrStatusCheck, PrTimeline, PullRequest, RateLimitAlertV5, RateLimitAlertV6, RateLimitAlertV7,
+    RateLimitTierV7, RateLimitTierV8, RateLimitTierV9, RateLimitTierV10, Release, ReleaseAsset,
+    Repository, ScheduledTaskPerformanceV21, ScheduledTaskResourceUsageV21, SshKey, Team,
+    TeamMember, TestSuiteBaselineV20, TestSuiteMetricV20, User, WebAuthnCredential,
     WorkflowExecutionLogV21, WorkflowTemplateV20,
-    AutomationRuleExecutionHistoryV21, AutomationRulePerformanceV21,
-    ScheduledTaskPerformanceV21, ScheduledTaskResourceUsageV21,
 };
 pub use pool::DatabasePool;
 pub use pool_config::PoolConfig;

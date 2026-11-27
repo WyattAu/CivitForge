@@ -295,11 +295,7 @@ impl PipelineActionReviewsService {
         Ok(row.into())
     }
 
-    pub async fn delete_review(
-        &self,
-        action_id: Uuid,
-        user_id: Uuid,
-    ) -> Result<bool, sqlx::Error> {
+    pub async fn delete_review(&self, action_id: Uuid, user_id: Uuid) -> Result<bool, sqlx::Error> {
         let result = sqlx::query(
             "DELETE FROM pipeline_action_reviews_v18 WHERE action_id = $1 AND user_id = $2",
         )

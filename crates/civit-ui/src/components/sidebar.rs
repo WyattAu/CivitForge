@@ -46,12 +46,36 @@ pub fn Sidebar() -> impl IntoView {
     });
 
     let main_nav_items = vec![
-        NavItem { href: "/".into(), label: Key::NavHome, icon: "[H]" },
-        NavItem { href: "/repos".into(), label: Key::NavRepos, icon: "[R]" },
-        NavItem { href: "/activity".into(), label: Key::NavActivity, icon: "activity" },
-        NavItem { href: "/explore".into(), label: Key::NavExplore, icon: "[Q]" },
-        NavItem { href: "/orgs".into(), label: Key::NavOrgs, icon: "[O]" },
-        NavItem { href: "/search".into(), label: Key::NavSearch, icon: "svg" },
+        NavItem {
+            href: "/".into(),
+            label: Key::NavHome,
+            icon: "[H]",
+        },
+        NavItem {
+            href: "/repos".into(),
+            label: Key::NavRepos,
+            icon: "[R]",
+        },
+        NavItem {
+            href: "/activity".into(),
+            label: Key::NavActivity,
+            icon: "activity",
+        },
+        NavItem {
+            href: "/explore".into(),
+            label: Key::NavExplore,
+            icon: "[Q]",
+        },
+        NavItem {
+            href: "/orgs".into(),
+            label: Key::NavOrgs,
+            icon: "[O]",
+        },
+        NavItem {
+            href: "/search".into(),
+            label: Key::NavSearch,
+            icon: "svg",
+        },
     ];
 
     let (main_nav_sig, _) = signal(main_nav_items);

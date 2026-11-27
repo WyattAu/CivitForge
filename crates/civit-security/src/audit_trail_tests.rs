@@ -33,42 +33,62 @@ fn test_event_risk_score_clamping() {
 
 #[test]
 fn test_event_risk_score_levels() {
-    assert_eq!(EventRiskScore::new("e".into(), 80.0).risk_level(), RiskLevel::Critical);
-    assert_eq!(EventRiskScore::new("e".into(), 60.0).risk_level(), RiskLevel::High);
-    assert_eq!(EventRiskScore::new("e".into(), 30.0).risk_level(), RiskLevel::Medium);
-    assert_eq!(EventRiskScore::new("e".into(), 10.0).risk_level(), RiskLevel::Low);
+    assert_eq!(
+        EventRiskScore::new("e".into(), 80.0).risk_level(),
+        RiskLevel::Critical
+    );
+    assert_eq!(
+        EventRiskScore::new("e".into(), 60.0).risk_level(),
+        RiskLevel::High
+    );
+    assert_eq!(
+        EventRiskScore::new("e".into(), 30.0).risk_level(),
+        RiskLevel::Medium
+    );
+    assert_eq!(
+        EventRiskScore::new("e".into(), 10.0).risk_level(),
+        RiskLevel::Low
+    );
 }
 
 #[test]
 fn test_event_risk_score_with_factors() {
-    let score = EventRiskScore::new("e".into(), 50.0)
-        .with_factors(vec![
-            RiskFactor::new("f1".into(), "desc".into(), RiskLevel::High, 0.5),
-        ]);
+    let score = EventRiskScore::new("e".into(), 50.0).with_factors(vec![RiskFactor::new(
+        "f1".into(),
+        "desc".into(),
+        RiskLevel::High,
+        0.5,
+    )]);
     assert_eq!(score.risk_factors.len(), 1);
 }
 
 #[test]
 fn test_event_risk_score_has_critical_factors() {
-    let score = EventRiskScore::new("e".into(), 50.0)
-        .with_factors(vec![
-            RiskFactor::new("f1".into(), "d".into(), RiskLevel::Critical, 1.0),
-        ]);
+    let score = EventRiskScore::new("e".into(), 50.0).with_factors(vec![RiskFactor::new(
+        "f1".into(),
+        "d".into(),
+        RiskLevel::Critical,
+        1.0,
+    )]);
     assert!(score.has_critical_factors());
 
-    let score = EventRiskScore::new("e".into(), 50.0)
-        .with_factors(vec![
-            RiskFactor::new("f1".into(), "d".into(), RiskLevel::Low, 0.1),
-        ]);
+    let score = EventRiskScore::new("e".into(), 50.0).with_factors(vec![RiskFactor::new(
+        "f1".into(),
+        "d".into(),
+        RiskLevel::Low,
+        0.1,
+    )]);
     assert!(!score.has_critical_factors());
 }
 
 #[test]
 fn test_event_risk_score_with_mitigations() {
-    let score = EventRiskScore::new("e".into(), 50.0)
-        .with_mitigations(vec![
-            MitigationSuggestion::new("Fix it".into(), "Apply patch".into(), MitigationPriority::Immediate),
-        ]);
+    let score =
+        EventRiskScore::new("e".into(), 50.0).with_mitigations(vec![MitigationSuggestion::new(
+            "Fix it".into(),
+            "Apply patch".into(),
+            MitigationPriority::Immediate,
+        )]);
     assert_eq!(score.mitigation_suggestions.len(), 1);
 }
 
@@ -199,12 +219,13 @@ fn test_forensic_timeline_multiple_entries() {
         timeline.add_entry(ForensicTimelineEntryV24 {
             timestamp: Utc::now() + Duration::minutes(i),
             event: test_event(),
-            risk_score: Some(EventRiskScore::new(
-                format!("e{}", i),
-                (i as f64) * 20.0,
-            )),
+            risk_score: Some(EventRiskScore::new(format!("e{}", i), (i as f64) * 20.0)),
             correlation_ids: vec![],
-            risk_level: if i < 2 { RiskLevel::Low } else { RiskLevel::High },
+            risk_level: if i < 2 {
+                RiskLevel::Low
+            } else {
+                RiskLevel::High
+            },
             notes: None,
         });
     }
@@ -265,11 +286,26 @@ fn test_forensic_timeline_entries_in_window() {
 
 #[test]
 fn test_audit_finding_type_display() {
-    assert_eq!(AuditFindingType::UnscoredEvents.display_name(), "un_scored_events");
-    assert_eq!(AuditFindingType::HighRiskConcentration.display_name(), "high_risk_concentration");
-    assert_eq!(AuditFindingType::RetentionViolation.display_name(), "retention_violation");
-    assert_eq!(AuditFindingType::AnomalousPattern.display_name(), "anomalous_pattern");
-    assert_eq!(AuditFindingType::MissingMitigation.display_name(), "missing_mitigation");
+    assert_eq!(
+        AuditFindingType::UnscoredEvents.display_name(),
+        "un_scored_events"
+    );
+    assert_eq!(
+        AuditFindingType::HighRiskConcentration.display_name(),
+        "high_risk_concentration"
+    );
+    assert_eq!(
+        AuditFindingType::RetentionViolation.display_name(),
+        "retention_violation"
+    );
+    assert_eq!(
+        AuditFindingType::AnomalousPattern.display_name(),
+        "anomalous_pattern"
+    );
+    assert_eq!(
+        AuditFindingType::MissingMitigation.display_name(),
+        "missing_mitigation"
+    );
 }
 
 // --- ComplianceAuditReport ---
@@ -335,9 +371,15 @@ fn test_scoring_engine_score_event() {
 fn test_scoring_engine_with_custom_factors() {
     let mut engine = EventRiskScoringEngine::new();
     let event = test_event_with_risk(20);
-    let score = engine.score_event(&event, vec![
-        RiskFactor::new("custom".into(), "Custom risk".into(), RiskLevel::High, 0.8),
-    ]);
+    let score = engine.score_event(
+        &event,
+        vec![RiskFactor::new(
+            "custom".into(),
+            "Custom risk".into(),
+            RiskLevel::High,
+            0.8,
+        )],
+    );
     assert!(score.risk_score > 20.0);
     assert_eq!(score.risk_factors.len(), 1);
 }
@@ -486,7 +528,12 @@ fn test_reporting_engine_critical_events_finding() {
     let report = engine.generate_report("fw", "Framework", &scoring, &policies);
 
     assert!(report.critical_events > 0);
-    assert!(report.findings.iter().any(|f| f.finding_type == AuditFindingType::HighRiskConcentration));
+    assert!(
+        report
+            .findings
+            .iter()
+            .any(|f| f.finding_type == AuditFindingType::HighRiskConcentration)
+    );
 }
 
 #[test]

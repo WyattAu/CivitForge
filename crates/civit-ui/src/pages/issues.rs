@@ -7,8 +7,8 @@ use leptos_router::hooks::use_params_map;
 use crate::api::client::ApiClient;
 use crate::api::types::{CreateIssueBody, IssueResponse, ListResponse};
 use crate::components::{
-    Badge, Button, ButtonVariant, Card, EmptyState, ErrorBanner, Pagination, SkeletonCard,
-    Spinner, TabItem, Tabs,
+    Badge, Button, ButtonVariant, Card, EmptyState, ErrorBanner, Pagination, SkeletonCard, Spinner,
+    TabItem, Tabs,
 };
 use crate::state::auth::use_auth;
 use crate::utils::*;
@@ -433,7 +433,8 @@ pub fn IssuesPage() -> impl IntoView {
                     set_submit_error.set(Some(msg.to_string()));
                 }
                 Err(_) => {
-                    set_submit_error.set(Some("Connection failed. Check your internet.".to_string()));
+                    set_submit_error
+                        .set(Some("Connection failed. Check your internet.".to_string()));
                 }
             }
             set_submitting.set(false);

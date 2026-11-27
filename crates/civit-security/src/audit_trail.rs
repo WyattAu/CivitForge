@@ -1,9 +1,9 @@
 #![forbid(unsafe_code)]
 
 use chrono::{DateTime, Utc};
+use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use parking_lot::Mutex;
 
 // --- Core Event Types ---
 
@@ -1668,12 +1668,7 @@ impl ForensicTimeline {
             self.average_risk_score = self
                 .entries
                 .iter()
-                .map(|e| {
-                    e.risk_score
-                        .as_ref()
-                        .map(|s| s.risk_score)
-                        .unwrap_or(0.0)
-                })
+                .map(|e| e.risk_score.as_ref().map(|s| s.risk_score).unwrap_or(0.0))
                 .sum::<f64>()
                 / self.total_events as f64;
         }
@@ -1682,22 +1677,12 @@ impl ForensicTimeline {
             let mid = self.entries.len() / 2;
             let first_half: f64 = self.entries[..mid]
                 .iter()
-                .map(|e| {
-                    e.risk_score
-                        .as_ref()
-                        .map(|s| s.risk_score)
-                        .unwrap_or(0.0)
-                })
+                .map(|e| e.risk_score.as_ref().map(|s| s.risk_score).unwrap_or(0.0))
                 .sum::<f64>()
                 / mid as f64;
             let second_half: f64 = self.entries[mid..]
                 .iter()
-                .map(|e| {
-                    e.risk_score
-                        .as_ref()
-                        .map(|s| s.risk_score)
-                        .unwrap_or(0.0)
-                })
+                .map(|e| e.risk_score.as_ref().map(|s| s.risk_score).unwrap_or(0.0))
                 .sum::<f64>()
                 / (self.entries.len() - mid) as f64;
             self.risk_trend = if second_half > first_half * 1.1 {
@@ -1844,8 +1829,8 @@ impl EventRiskScoringEngine {
             base_score += factor.weight * 20.0;
         }
 
-        let score = EventRiskScore::new(event.id.clone(), base_score.min(100.0))
-            .with_factors(factors);
+        let score =
+            EventRiskScore::new(event.id.clone(), base_score.min(100.0)).with_factors(factors);
 
         let idx = self.scores.len();
         self.by_event
@@ -1902,14 +1887,12 @@ impl RetentionPolicyManager {
     }
 
     pub fn get_policy_for_category(&self, category: &str) -> Option<&RetentionPolicy> {
-        self.by_category
-            .get(category)
-            .and_then(|indices| {
-                indices
-                    .iter()
-                    .map(|&idx| &self.policies[idx])
-                    .find(|p| p.enabled)
-            })
+        self.by_category.get(category).and_then(|indices| {
+            indices
+                .iter()
+                .map(|&idx| &self.policies[idx])
+                .find(|p| p.enabled)
+        })
     }
 
     pub fn get_all_policies(&self) -> &[RetentionPolicy] {
@@ -2009,7 +1992,10 @@ impl ComplianceReportingEngine {
         if report.critical_events > 0 {
             report.add_finding(ComplianceAuditFinding {
                 finding_type: AuditFindingType::HighRiskConcentration,
-                description: format!("{} critical/high-risk events detected", report.critical_events),
+                description: format!(
+                    "{} critical/high-risk events detected",
+                    report.critical_events
+                ),
                 severity: RiskLevel::High,
                 event_count: report.critical_events,
                 recommendation: "Review critical events and apply mitigations".into(),

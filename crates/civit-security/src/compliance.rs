@@ -19,11 +19,7 @@ pub struct ComplianceRequirementRecord {
 }
 
 impl ComplianceRequirementRecord {
-    pub fn new(
-        framework_id: String,
-        requirement_id: String,
-        description: String,
-    ) -> Self {
+    pub fn new(framework_id: String, requirement_id: String, description: String) -> Self {
         let now = Utc::now();
         Self {
             id: uuid::Uuid::new_v4().to_string(),
@@ -77,11 +73,7 @@ pub struct ComplianceEvidence {
 }
 
 impl ComplianceEvidence {
-    pub fn new(
-        requirement_id: String,
-        assessment_id: String,
-        evidence_type: EvidenceType,
-    ) -> Self {
+    pub fn new(requirement_id: String, assessment_id: String, evidence_type: EvidenceType) -> Self {
         Self {
             id: uuid::Uuid::new_v4().to_string(),
             requirement_id,
@@ -128,11 +120,7 @@ pub struct ComplianceCheckResult {
 }
 
 impl ComplianceCheckResult {
-    pub fn new(
-        requirement_id: String,
-        assessment_id: String,
-        status: CheckStatus,
-    ) -> Self {
+    pub fn new(requirement_id: String, assessment_id: String, status: CheckStatus) -> Self {
         Self {
             id: uuid::Uuid::new_v4().to_string(),
             requirement_id,
@@ -191,31 +179,28 @@ impl AutomatedCheckExecutor {
             CheckStatus::Failed
         };
 
-        let mut result = ComplianceCheckResult::new(
-            requirement.id.clone(),
-            String::new(),
-            status,
-        );
+        let mut result = ComplianceCheckResult::new(requirement.id.clone(), String::new(), status);
         result.score = if passed { 100 } else { 0 };
-        result.result_details.insert(
-            "automated_check".into(),
-            serde_json::Value::Bool(true),
-        );
+        result
+            .result_details
+            .insert("automated_check".into(), serde_json::Value::Bool(true));
         result
     }
 
     fn evaluate_check(requirement: &ComplianceRequirementRecord, target_data: &str) -> bool {
         if let Some(pattern) = requirement.check_config.get("pattern")
-            && let Some(pat_str) = pattern.as_str() {
-                match regex::Regex::new(pat_str) {
-                    Ok(re) => return re.is_match(target_data),
-                    Err(_) => return false,
-                }
+            && let Some(pat_str) = pattern.as_str()
+        {
+            match regex::Regex::new(pat_str) {
+                Ok(re) => return re.is_match(target_data),
+                Err(_) => return false,
             }
+        }
         if let Some(keyword) = requirement.check_config.get("keyword")
-            && let Some(kw_str) = keyword.as_str() {
-                return target_data.contains(kw_str);
-            }
+            && let Some(kw_str) = keyword.as_str()
+        {
+            return target_data.contains(kw_str);
+        }
         !target_data.is_empty()
     }
 }
@@ -457,10 +442,8 @@ pub struct AssessmentResult {
 }
 
 pub fn create_soc2_framework() -> ComplianceFramework {
-    let mut framework = ComplianceFramework::new(
-        "SOC 2".into(),
-        "Service Organization Control 2".into(),
-    );
+    let mut framework =
+        ComplianceFramework::new("SOC 2".into(), "Service Organization Control 2".into());
     framework.add_requirement(ComplianceRequirement {
         id: "CC6.1".into(),
         name: "Logical Access Controls".into(),
@@ -575,9 +558,10 @@ impl ComplianceFrameworkV2 {
     pub fn increment_version(&mut self) {
         let parts: Vec<&str> = self.version.split('.').collect();
         if parts.len() == 2
-            && let Ok(minor) = parts[1].parse::<u32>() {
-                self.version = format!("{}.{}", parts[0], minor + 1);
-            }
+            && let Ok(minor) = parts[1].parse::<u32>()
+        {
+            self.version = format!("{}.{}", parts[0], minor + 1);
+        }
     }
 }
 
@@ -627,9 +611,17 @@ impl ComplianceAssessmentV2 {
     }
 
     pub fn complete(&mut self, score: u32) {
-        self.status = if self.findings.iter().any(|f| f.status == FindingStatus::NonCompliant) {
+        self.status = if self
+            .findings
+            .iter()
+            .any(|f| f.status == FindingStatus::NonCompliant)
+        {
             AssessmentStatus::Failed
-        } else if self.findings.iter().any(|f| f.status == FindingStatus::Partial) {
+        } else if self
+            .findings
+            .iter()
+            .any(|f| f.status == FindingStatus::Partial)
+        {
             AssessmentStatus::Partial
         } else {
             AssessmentStatus::Passed
@@ -678,7 +670,8 @@ impl FindingTracker {
     }
 
     pub fn set_deadline(&mut self, finding_id: &str, deadline: DateTime<Utc>) {
-        self.remediation_deadlines.insert(finding_id.into(), deadline);
+        self.remediation_deadlines
+            .insert(finding_id.into(), deadline);
     }
 
     pub fn assign(&mut self, finding_id: &str, user_id: &str) {
@@ -701,7 +694,9 @@ impl FindingTracker {
     pub fn open_findings(&self) -> Vec<&ComplianceFinding> {
         self.findings
             .iter()
-            .filter(|f| f.status == FindingStatus::NonCompliant || f.status == FindingStatus::Partial)
+            .filter(|f| {
+                f.status == FindingStatus::NonCompliant || f.status == FindingStatus::Partial
+            })
             .collect()
     }
 }
@@ -765,32 +760,37 @@ impl ComplianceScoringEngineV2 {
         requirements: &[ComplianceRequirementRecord],
         check_results: &[ComplianceCheckResult],
     ) -> f64 {
-        let total_weight: f64 = requirements.iter().map(|r| {
-            match r.severity {
+        let total_weight: f64 = requirements
+            .iter()
+            .map(|r| match r.severity {
                 RequirementSeverity::Critical => 4.0,
                 RequirementSeverity::High => 3.0,
                 RequirementSeverity::Medium => 2.0,
                 RequirementSeverity::Low => 1.0,
-            }
-        }).sum();
+            })
+            .sum();
 
         if total_weight == 0.0 {
             return 100.0;
         }
 
-        let earned_weight: f64 = requirements.iter().zip(check_results.iter()).map(|(req, res)| {
-            let weight = match req.severity {
-                RequirementSeverity::Critical => 4.0,
-                RequirementSeverity::High => 3.0,
-                RequirementSeverity::Medium => 2.0,
-                RequirementSeverity::Low => 1.0,
-            };
-            if res.status == CheckStatus::Passed {
-                weight
-            } else {
-                0.0
-            }
-        }).sum();
+        let earned_weight: f64 = requirements
+            .iter()
+            .zip(check_results.iter())
+            .map(|(req, res)| {
+                let weight = match req.severity {
+                    RequirementSeverity::Critical => 4.0,
+                    RequirementSeverity::High => 3.0,
+                    RequirementSeverity::Medium => 2.0,
+                    RequirementSeverity::Low => 1.0,
+                };
+                if res.status == CheckStatus::Passed {
+                    weight
+                } else {
+                    0.0
+                }
+            })
+            .sum();
 
         (earned_weight / total_weight) * 100.0
     }
@@ -1054,11 +1054,8 @@ mod tests {
 
     #[test]
     fn test_compliance_requirement_record_new() {
-        let req = ComplianceRequirementRecord::new(
-            "fw-1".into(),
-            "R1".into(),
-            "Test requirement".into(),
-        );
+        let req =
+            ComplianceRequirementRecord::new("fw-1".into(), "R1".into(), "Test requirement".into());
         assert_eq!(req.framework_id, "fw-1");
         assert_eq!(req.requirement_id, "R1");
         assert_eq!(req.severity, RequirementSeverity::Medium);
@@ -1067,12 +1064,8 @@ mod tests {
 
     #[test]
     fn test_compliance_requirement_record_with_severity() {
-        let req = ComplianceRequirementRecord::new(
-            "fw-1".into(),
-            "R1".into(),
-            "Desc".into(),
-        )
-        .with_severity(RequirementSeverity::Critical);
+        let req = ComplianceRequirementRecord::new("fw-1".into(), "R1".into(), "Desc".into())
+            .with_severity(RequirementSeverity::Critical);
         assert_eq!(req.severity, RequirementSeverity::Critical);
     }
 
@@ -1080,23 +1073,16 @@ mod tests {
     fn test_compliance_requirement_record_with_automated_check() {
         let mut config = std::collections::HashMap::new();
         config.insert("pattern".into(), serde_json::Value::String("test".into()));
-        let req = ComplianceRequirementRecord::new(
-            "fw-1".into(),
-            "R1".into(),
-            "Desc".into(),
-        )
-        .with_automated_check(config);
+        let req = ComplianceRequirementRecord::new("fw-1".into(), "R1".into(), "Desc".into())
+            .with_automated_check(config);
         assert!(req.automated_check);
         assert!(req.check_config.contains_key("pattern"));
     }
 
     #[test]
     fn test_compliance_evidence_new() {
-        let evidence = ComplianceEvidence::new(
-            "req-1".into(),
-            "assess-1".into(),
-            EvidenceType::Automated,
-        );
+        let evidence =
+            ComplianceEvidence::new("req-1".into(), "assess-1".into(), EvidenceType::Automated);
         assert_eq!(evidence.requirement_id, "req-1");
         assert_eq!(evidence.evidence_type, EvidenceType::Automated);
         assert!(evidence.collected_by.is_none());
@@ -1104,47 +1090,37 @@ mod tests {
 
     #[test]
     fn test_compliance_evidence_with_collected_by() {
-        let evidence = ComplianceEvidence::new(
-            "req-1".into(),
-            "assess-1".into(),
-            EvidenceType::Manual,
-        )
-        .with_collected_by("user-1");
+        let evidence =
+            ComplianceEvidence::new("req-1".into(), "assess-1".into(), EvidenceType::Manual)
+                .with_collected_by("user-1");
         assert_eq!(evidence.collected_by.as_deref(), Some("user-1"));
     }
 
     #[test]
     fn test_compliance_check_result_new() {
-        let result = ComplianceCheckResult::new(
-            "req-1".into(),
-            "assess-1".into(),
-            CheckStatus::Passed,
-        );
+        let result =
+            ComplianceCheckResult::new("req-1".into(), "assess-1".into(), CheckStatus::Passed);
         assert_eq!(result.status, CheckStatus::Passed);
         assert_eq!(result.score, 0);
     }
 
     #[test]
     fn test_compliance_check_result_with_score() {
-        let result = ComplianceCheckResult::new(
-            "req-1".into(),
-            "assess-1".into(),
-            CheckStatus::Passed,
-        )
-        .with_score(85);
+        let result =
+            ComplianceCheckResult::new("req-1".into(), "assess-1".into(), CheckStatus::Passed)
+                .with_score(85);
         assert_eq!(result.score, 85);
     }
 
     #[test]
     fn test_automated_check_executor_pass() {
         let mut config = std::collections::HashMap::new();
-        config.insert("keyword".into(), serde_json::Value::String("compliant".into()));
-        let req = ComplianceRequirementRecord::new(
-            "fw-1".into(),
-            "R1".into(),
-            "Desc".into(),
-        )
-        .with_automated_check(config);
+        config.insert(
+            "keyword".into(),
+            serde_json::Value::String("compliant".into()),
+        );
+        let req = ComplianceRequirementRecord::new("fw-1".into(), "R1".into(), "Desc".into())
+            .with_automated_check(config);
         let result = AutomatedCheckExecutor::execute_check(&req, "this is compliant data");
         assert_eq!(result.status, CheckStatus::Passed);
         assert_eq!(result.score, 100);
@@ -1153,13 +1129,12 @@ mod tests {
     #[test]
     fn test_automated_check_executor_fail() {
         let mut config = std::collections::HashMap::new();
-        config.insert("keyword".into(), serde_json::Value::String("missing".into()));
-        let req = ComplianceRequirementRecord::new(
-            "fw-1".into(),
-            "R1".into(),
-            "Desc".into(),
-        )
-        .with_automated_check(config);
+        config.insert(
+            "keyword".into(),
+            serde_json::Value::String("missing".into()),
+        );
+        let req = ComplianceRequirementRecord::new("fw-1".into(), "R1".into(), "Desc".into())
+            .with_automated_check(config);
         let result = AutomatedCheckExecutor::execute_check(&req, "this does not contain it");
         assert_eq!(result.status, CheckStatus::Failed);
         assert_eq!(result.score, 0);
@@ -1167,11 +1142,7 @@ mod tests {
 
     #[test]
     fn test_automated_check_executor_skip() {
-        let req = ComplianceRequirementRecord::new(
-            "fw-1".into(),
-            "R1".into(),
-            "Desc".into(),
-        );
+        let req = ComplianceRequirementRecord::new("fw-1".into(), "R1".into(), "Desc".into());
         let result = AutomatedCheckExecutor::execute_check(&req, "data");
         assert_eq!(result.status, CheckStatus::Skipped);
     }
@@ -1186,7 +1157,8 @@ mod tests {
             ComplianceCheckResult::new("R1".into(), "a".into(), CheckStatus::Passed),
             ComplianceCheckResult::new("R2".into(), "a".into(), CheckStatus::Failed),
         ];
-        let score = ComplianceScoringEngine::calculate_framework_score(&requirements, &check_results);
+        let score =
+            ComplianceScoringEngine::calculate_framework_score(&requirements, &check_results);
         assert_eq!(score.total_requirements, 2);
         assert_eq!(score.passed, 1);
         assert_eq!(score.failed, 1);
@@ -1195,13 +1167,18 @@ mod tests {
 
     #[test]
     fn test_compliance_scoring_engine_all_passed() {
-        let requirements = vec![
-            ComplianceRequirementRecord::new("fw".into(), "R1".into(), "".into()),
-        ];
-        let check_results = vec![
-            ComplianceCheckResult::new("R1".into(), "a".into(), CheckStatus::Passed),
-        ];
-        let score = ComplianceScoringEngine::calculate_framework_score(&requirements, &check_results);
+        let requirements = vec![ComplianceRequirementRecord::new(
+            "fw".into(),
+            "R1".into(),
+            "".into(),
+        )];
+        let check_results = vec![ComplianceCheckResult::new(
+            "R1".into(),
+            "a".into(),
+            CheckStatus::Passed,
+        )];
+        let score =
+            ComplianceScoringEngine::calculate_framework_score(&requirements, &check_results);
         assert_eq!(score.overall, 100);
     }
 
@@ -1240,8 +1217,7 @@ mod tests {
 
     #[test]
     fn test_compliance_framework_v2_with_version() {
-        let fw = ComplianceFrameworkV2::new("Test".into(), "Desc".into())
-            .with_version("2.1");
+        let fw = ComplianceFrameworkV2::new("Test".into(), "Desc".into()).with_version("2.1");
         assert_eq!(fw.version, "2.1");
     }
 
@@ -1399,7 +1375,10 @@ mod tests {
         };
         tracker.add_finding(finding);
         tracker.assign("f-1", "user-1");
-        assert_eq!(tracker.assigned_to.get("f-1").map(|s| s.as_str()), Some("user-1"));
+        assert_eq!(
+            tracker.assigned_to.get("f-1").map(|s| s.as_str()),
+            Some("user-1")
+        );
     }
 
     #[test]
@@ -1414,7 +1393,8 @@ mod tests {
             ComplianceCheckResult::new("R1".into(), "a".into(), CheckStatus::Passed),
             ComplianceCheckResult::new("R2".into(), "a".into(), CheckStatus::Failed),
         ];
-        let score = ComplianceScoringEngineV2::calculate_weighted_score(&requirements, &check_results);
+        let score =
+            ComplianceScoringEngineV2::calculate_weighted_score(&requirements, &check_results);
         assert!((score - 80.0).abs() < 0.01);
     }
 }
@@ -1606,9 +1586,10 @@ impl ComplianceFrameworkV22 {
     pub fn increment_version(&mut self) {
         let parts: Vec<&str> = self.version.split('.').collect();
         if parts.len() == 2
-            && let Ok(minor) = parts[1].parse::<u32>() {
-                self.version = format!("{}.{}", parts[0], minor + 1);
-            }
+            && let Ok(minor) = parts[1].parse::<u32>()
+        {
+            self.version = format!("{}.{}", parts[0], minor + 1);
+        }
         self.updated_at = Utc::now();
     }
 
@@ -1777,8 +1758,7 @@ pub enum FindingStatusV22 {
 
 impl ComplianceFindingV22 {
     pub fn is_compliant(&self) -> bool {
-        self.status == FindingStatusV22::Compliant
-            || self.status == FindingStatusV22::NotApplicable
+        self.status == FindingStatusV22::Compliant || self.status == FindingStatusV22::NotApplicable
     }
 }
 
@@ -1870,7 +1850,10 @@ impl FindingTrackerV22 {
     }
 
     pub fn findings_by_severity(&self, status: FindingStatusV22) -> Vec<&ComplianceFindingV22> {
-        self.findings.iter().filter(|f| f.status == status).collect()
+        self.findings
+            .iter()
+            .filter(|f| f.status == status)
+            .collect()
     }
 
     pub fn compute_severity_scores(&mut self) -> HashMap<String, u32> {
@@ -1990,9 +1973,7 @@ impl ComplianceScoringEngineV22 {
             .zip(check_results.iter())
             .map(|(req, res)| {
                 let weight = req.risk_weight();
-                if res.status == CheckStatusV22::Passed
-                    || res.status == CheckStatusV22::Inherited
-                {
+                if res.status == CheckStatusV22::Passed || res.status == CheckStatusV22::Inherited {
                     weight
                 } else {
                     0.0
@@ -2432,11 +2413,7 @@ impl EvidenceCollectorV23 {
         Self::default()
     }
 
-    pub fn add_evidence(
-        &mut self,
-        requirement_id: String,
-        evidence: ComplianceEvidenceItemV23,
-    ) {
+    pub fn add_evidence(&mut self, requirement_id: String, evidence: ComplianceEvidenceItemV23) {
         let rid = requirement_id.clone();
         self.collections
             .entry(requirement_id)
@@ -2692,10 +2669,22 @@ impl ComplianceScoreV24 {
 
     pub fn calculate(&mut self, results: &[CheckResultV24]) {
         self.total_checks = results.len() as u32;
-        self.passed = results.iter().filter(|r| r.result == CheckResultStatusV24::Passed).count() as u32;
-        self.failed = results.iter().filter(|r| r.result == CheckResultStatusV24::Failed).count() as u32;
-        self.warnings = results.iter().filter(|r| r.result == CheckResultStatusV24::Warning).count() as u32;
-        self.pending = results.iter().filter(|r| r.result == CheckResultStatusV24::Pending).count() as u32;
+        self.passed = results
+            .iter()
+            .filter(|r| r.result == CheckResultStatusV24::Passed)
+            .count() as u32;
+        self.failed = results
+            .iter()
+            .filter(|r| r.result == CheckResultStatusV24::Failed)
+            .count() as u32;
+        self.warnings = results
+            .iter()
+            .filter(|r| r.result == CheckResultStatusV24::Warning)
+            .count() as u32;
+        self.pending = results
+            .iter()
+            .filter(|r| r.result == CheckResultStatusV24::Pending)
+            .count() as u32;
 
         let applicable = self.total_checks - self.pending;
         self.score_percentage = if applicable == 0 {
@@ -2800,7 +2789,10 @@ impl ComplianceGapAnalysisV24 {
     }
 
     pub fn gaps_by_severity(&self, severity: RequirementSeverityV22) -> Vec<&ComplianceGapItemV24> {
-        self.gaps.iter().filter(|g| g.severity == severity).collect()
+        self.gaps
+            .iter()
+            .filter(|g| g.severity == severity)
+            .collect()
     }
 }
 

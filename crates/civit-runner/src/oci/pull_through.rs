@@ -43,7 +43,7 @@ pub struct PullThroughConfig {
 impl Default for PullThroughConfig {
     fn default() -> Self {
         Self {
-            default_ttl: Duration::from_secs(3600), // 1 hour
+            default_ttl: Duration::from_secs(3600),   // 1 hour
             max_cache_bytes: 10 * 1024 * 1024 * 1024, // 10 GB
             upstream_url: "https://registry-1.docker.io".to_string(),
         }
@@ -108,7 +108,9 @@ impl PullThroughCache {
             upstream_ref: upstream_ref.to_string(),
             local_digest: local_digest.to_string(),
             cached_at: now,
-            expires_at: now + chrono::Duration::from_std(self.config.default_ttl).expect("operation should succeed"),
+            expires_at: now
+                + chrono::Duration::from_std(self.config.default_ttl)
+                    .expect("operation should succeed"),
         };
 
         let key = Self::cache_key(repo_id, upstream_ref);

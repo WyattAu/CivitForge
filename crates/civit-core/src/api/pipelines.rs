@@ -163,6 +163,36 @@ pub async fn list_all_pipelines(
     }
 }
 
+/// Publish a pipeline status change to every real-time consumer.
+///
+/// Both consumers existed with no producer: the SSE endpoint subscribes to
+/// `LogBroadcaster`, and `WebSocketManager` can broadcast to WebSocket
+/// subscribers, but nothing ever called `emit_status` or
+/// `broadcast_pipeline_status` outside tests. A subscriber that can never
+/// receive anything is indistinguishable from a broken stream, so this is the
+/// site that makes both real.
+fn emit_pipeline_status(
+    state: &AppState,
+    pipeline_id: &str,
+    status: &str,
+    step_index: Option<usize>,
+    step_name: Option<String>,
+    message: &str,
+) {
+    let event = crate::events::log_stream::PipelineStatusEvent {
+        pipeline_id: pipeline_id.to_string(),
+        status: status.to_string(),
+        step_index,
+        step_name,
+        message: message.to_string(),
+        timestamp: chrono::Utc::now(),
+    };
+    state.log_broadcaster.emit_status(event.clone());
+    if let Ok(mgr) = state.ws_manager.try_read() {
+        mgr.broadcast_pipeline_status(&event);
+    }
+}
+
 pub async fn trigger_pipeline(
     State(state): State<AppState>,
     Path((owner, repo_name)): Path<(String, String)>,
@@ -329,6 +359,20 @@ pub async fn trigger_pipeline(
             });
             tokio::spawn(async move { dispatcher.dispatch(&pool_clone, rid, &evt, payload).await });
 
+            // Real-time consumers had no producer before this call.
+            emit_pipeline_status(
+                &state,
+                &run.id,
+                &run.status,
+                None,
+                None,
+                &format!(
+                    "pipeline triggered by {} on {}",
+                    run.trigger,
+                    run.ref_name.as_deref().unwrap_or("-")
+                ),
+            );
+
             (axum::http::StatusCode::CREATED, Json(run)).into_response()
         }
         Err(e) => (
@@ -406,6 +450,14 @@ pub async fn cancel_pipeline(
                     async move { dispatcher.dispatch(&pool_clone, rid, &evt, payload).await },
                 );
             }
+            emit_pipeline_status(
+                &state,
+                &run.id,
+                "canceled",
+                None,
+                None,
+                "pipeline canceled by request",
+            );
             (axum::http::StatusCode::OK, Json(run)).into_response()
         }
         Ok(None) => (

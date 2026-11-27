@@ -1,8 +1,8 @@
 #![cfg(test)]
 
 use super::workflow_engine::*;
-use civit_types::RunStatus;
 use chrono::Utc;
+use civit_types::RunStatus;
 use uuid::Uuid;
 
 // --- Workflow struct creation and serialization ---

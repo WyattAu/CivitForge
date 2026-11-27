@@ -6,7 +6,9 @@ use leptos_router::components::A;
 use crate::api::client::ApiClient;
 use crate::api::repos::list_repos;
 use crate::api::types::ListResponse;
-use crate::components::{Badge, BadgeColor, Button, ButtonVariant, Card, ErrorBanner, SkeletonCard};
+use crate::components::{
+    Badge, BadgeColor, Button, ButtonVariant, Card, ErrorBanner, SkeletonCard,
+};
 use crate::state::auth::use_auth;
 use civit_shared::pagination::PaginationParams;
 use civit_shared::visibility::Visibility;
@@ -92,13 +94,17 @@ fn HomeLoggedIn() -> impl IntoView {
         match list_repos(&client, params).await {
             Ok(resp) => set_repos.set(Some(resp)),
             Err(e) => {
-                let msg = if e.to_string().contains("NetworkError") || e.to_string().contains("network") {
+                let msg = if e.to_string().contains("NetworkError")
+                    || e.to_string().contains("network")
+                {
                     "Connection failed. Check your internet.".to_string()
                 } else if e.to_string().contains("401") || e.to_string().contains("Unauthorized") {
                     "Session expired. Please sign in again.".to_string()
                 } else if e.to_string().contains("404") || e.to_string().contains("Not Found") {
                     "Resource not found.".to_string()
-                } else if e.to_string().contains("500") || e.to_string().contains("Internal Server Error") {
+                } else if e.to_string().contains("500")
+                    || e.to_string().contains("Internal Server Error")
+                {
                     "Something went wrong. Please try again.".to_string()
                 } else {
                     "Failed to load repositories.".to_string()

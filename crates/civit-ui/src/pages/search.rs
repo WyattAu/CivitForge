@@ -1,10 +1,10 @@
 #![forbid(unsafe_code)]
 
-use leptos::prelude::*;
 use leptos::ev::SubmitEvent;
+use leptos::prelude::*;
 
 use crate::api::client::ApiClient;
-use crate::api::types::{SearchSuggestResponse, SearchHistoryResponse};
+use crate::api::types::{SearchHistoryResponse, SearchSuggestResponse};
 use crate::components::{Card, Spinner};
 use crate::state::auth::use_auth;
 
@@ -36,10 +36,12 @@ pub fn SearchPage() -> impl IntoView {
     let (error, set_error) = signal(None::<String>);
 
     // Advanced search state
-    let (suggestions, set_suggestions) = signal(Vec::<crate::api::types::SearchSuggestionItem>::new());
+    let (suggestions, set_suggestions) =
+        signal(Vec::<crate::api::types::SearchSuggestionItem>::new());
     let (show_suggestions, set_show_suggestions) = signal(false);
     let (show_history, set_show_history) = signal(false);
-    let (history_items, set_history_items) = signal(Vec::<crate::api::types::SearchHistoryItem>::new());
+    let (history_items, set_history_items) =
+        signal(Vec::<crate::api::types::SearchHistoryItem>::new());
     let (show_help, set_show_help) = signal(false);
 
     let fetch_results = move |q: String| {
@@ -67,10 +69,15 @@ pub fn SearchPage() -> impl IntoView {
                             let client_h = ApiClient::new(token_h);
                             let q_clone = q.clone();
                             leptos::task::spawn_local(async move {
-                                let _ = client_h.post_json("/search/history", &serde_json::json!({
-                                    "query": q_clone,
-                                    "result_count": result_count
-                                })).await;
+                                let _ = client_h
+                                    .post_json(
+                                        "/search/history",
+                                        &serde_json::json!({
+                                            "query": q_clone,
+                                            "result_count": result_count
+                                        }),
+                                    )
+                                    .await;
                             });
                             set_results.set(Some(data));
                         }

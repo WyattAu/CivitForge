@@ -132,13 +132,11 @@ pub async fn get_warming_rule(
     pool: &sqlx::PgPool,
     rule_id: Uuid,
 ) -> std::result::Result<Option<CacheWarmingRuleResponse>, sqlx::Error> {
-    sqlx::query_as::<_, CacheWarmingRuleRow>(
-        "SELECT * FROM cache_warming_rules WHERE id = $1",
-    )
-    .bind(rule_id)
-    .fetch_optional(pool)
-    .await
-    .map(|r| r.map(|r| r.into()))
+    sqlx::query_as::<_, CacheWarmingRuleRow>("SELECT * FROM cache_warming_rules WHERE id = $1")
+        .bind(rule_id)
+        .fetch_optional(pool)
+        .await
+        .map(|r| r.map(|r| r.into()))
 }
 
 /// Update a warming rule.
@@ -262,12 +260,11 @@ pub async fn get_warming_stats(
     pool: &sqlx::PgPool,
     repo_id: Uuid,
 ) -> std::result::Result<serde_json::Value, sqlx::Error> {
-    let rule_count: (i64,) = sqlx::query_as(
-        "SELECT COUNT(*) FROM cache_warming_rules WHERE repo_id = $1",
-    )
-    .bind(repo_id)
-    .fetch_one(pool)
-    .await?;
+    let rule_count: (i64,) =
+        sqlx::query_as("SELECT COUNT(*) FROM cache_warming_rules WHERE repo_id = $1")
+            .bind(repo_id)
+            .fetch_one(pool)
+            .await?;
 
     let log_stats: (i64, i64, f64) = sqlx::query_as(
         "SELECT \

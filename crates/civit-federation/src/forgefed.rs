@@ -1,7 +1,7 @@
 #![forbid(unsafe_code)]
 
-use crate::error::{FedError, Result};
 use crate::activitypub::{Activity, ActivityObject, ActivityType};
+use crate::error::{FedError, Result};
 use crate::webfinger::WebFingerResponse;
 use chrono::{DateTime, Utc};
 use dashmap::DashMap;

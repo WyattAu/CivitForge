@@ -289,3 +289,55 @@ mod tests {
         assert!(decision.reason.contains("full"));
     }
 }
+
+/// Balanced round-robin placement of `jobs` over `runners`
+/// (YP-RUNNER-SCHED-004, ALG-SCHED-004). Guarantees proved in
+/// `CivitforgeProofs/proof_runner.lean`: every job is placed (no starvation,
+/// `roundRobin_places`) and no runner receives more than `⌈jobs/runners⌉`
+/// jobs (capacity bound, `roundRobin_load_bound`).
+pub fn balanced_round_robin(jobs: &[u64], runners: &[String]) -> Vec<(String, u64)> {
+    if runners.is_empty() {
+        return Vec::new();
+    }
+    jobs.iter()
+        .enumerate()
+        .map(|(j, job)| (runners[j % runners.len()].clone(), *job))
+        .collect()
+}
+
+#[cfg(test)]
+mod tests_fair {
+    use super::*;
+
+    #[test]
+    fn every_job_is_placed() {
+        let runners: Vec<String> = (0..3).map(|i| format!("runner-{i}")).collect();
+        let jobs: Vec<u64> = (0..7).collect();
+        let asg = balanced_round_robin(&jobs, &runners);
+        assert_eq!(asg.len(), 7, "no starvation: all jobs placed");
+        for (j, job) in jobs.iter().enumerate() {
+            assert!(asg.iter().any(|(_, job2)| job2 == job), "job {j} missing");
+        }
+    }
+
+    #[test]
+    fn load_never_exceeds_ceiling() {
+        let runners: Vec<String> = (0..4).map(|i| format!("runner-{i}")).collect();
+        let jobs: Vec<u64> = (0..13).collect(); // ⌈13/4⌉ = 4
+        let asg = balanced_round_robin(&jobs, &runners);
+        let ceiling = (jobs.len() + runners.len() - 1) / runners.len();
+        for r in &runners {
+            let load = asg.iter().filter(|(rr, _)| rr == r).count();
+            assert!(
+                load <= ceiling,
+                "runner {r} load {load} exceeds ceiling {ceiling}"
+            );
+        }
+        // With 13 jobs over 4 runners: loads are exactly 4,3,3,3.
+        let loads: Vec<usize> = runners
+            .iter()
+            .map(|r| asg.iter().filter(|(rr, _)| rr == r).count())
+            .collect();
+        assert!(loads.iter().max().unwrap() - loads.iter().min().unwrap() <= 1);
+    }
+}

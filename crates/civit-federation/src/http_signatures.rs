@@ -244,7 +244,8 @@ impl SignatureVerifier {
                 if public_key_bytes.len() < 16 {
                     return false;
                 }
-                let mut mac = Hmac::<Sha256>::new_from_slice(public_key_bytes).expect("valid key length");
+                let mut mac =
+                    Hmac::<Sha256>::new_from_slice(public_key_bytes).expect("valid key length");
                 mac.update(&payload);
                 let expected = mac.finalize().into_bytes();
                 let provided = match BASE64.decode(&signature.signature) {
@@ -292,7 +293,8 @@ impl SignatureVerifier {
                 if private_key_bytes.len() < 16 {
                     return Err("HMAC key must be at least 16 bytes".into());
                 }
-                let mut mac = Hmac::<Sha256>::new_from_slice(private_key_bytes).expect("valid key length");
+                let mut mac =
+                    Hmac::<Sha256>::new_from_slice(private_key_bytes).expect("valid key length");
                 mac.update(&payload);
                 mac.finalize().into_bytes().to_vec()
             }

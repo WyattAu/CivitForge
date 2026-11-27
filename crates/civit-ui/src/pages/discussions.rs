@@ -88,10 +88,7 @@ pub fn DiscussionsPage() -> impl IntoView {
             let url = if query.is_empty() {
                 "/activity?limit=50".to_string()
             } else {
-                format!(
-                    "/activity?limit=50&search={}",
-                    urlencoding::encode(&query)
-                )
+                format!("/activity?limit=50&search={}", urlencoding::encode(&query))
             };
 
             match client.get(&url).await {

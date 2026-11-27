@@ -141,10 +141,7 @@ impl DdosProtectionService {
         Ok(row.into())
     }
 
-    pub async fn get_protection(
-        &self,
-        id: Uuid,
-    ) -> Result<Option<DdosProtection>, sqlx::Error> {
+    pub async fn get_protection(&self, id: Uuid) -> Result<Option<DdosProtection>, sqlx::Error> {
         let row = sqlx::query_as::<_, ProtectionRow>(
             r#"SELECT id, name, enabled, threshold_rps, threshold_bps, action, duration_seconds, created_at
              FROM ddos_protection WHERE id = $1"#,
@@ -221,8 +218,13 @@ impl DdosProtectionService {
             let bps_exceeded = sample.bytes_per_second >= prot.threshold_bps;
 
             if rps_exceeded || bps_exceeded {
-                self.log_event(prot.id, &sample.source_ip, sample.requests_per_second, &prot.action)
-                    .await?;
+                self.log_event(
+                    prot.id,
+                    &sample.source_ip,
+                    sample.requests_per_second,
+                    &prot.action,
+                )
+                .await?;
 
                 return Ok(DdosMitigation {
                     triggered: true,

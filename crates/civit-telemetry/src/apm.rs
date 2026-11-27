@@ -1,10 +1,10 @@
 #![forbid(unsafe_code)]
 
 use chrono::{DateTime, Utc};
+use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
-use parking_lot::Mutex;
 
 /// An APM transaction representing a single request or task.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -107,10 +107,7 @@ impl ApmRecorder {
 
     /// Start a new transaction.
     pub fn start_transaction(&self, name: &str, transaction_type: &str) -> ApmTransaction {
-        let id = format!(
-            "{:016x}",
-            self.tx_counter.fetch_add(1, Ordering::Relaxed)
-        );
+        let id = format!("{:016x}", self.tx_counter.fetch_add(1, Ordering::Relaxed));
         ApmTransaction {
             transaction_id: id,
             name: name.to_string(),
@@ -131,10 +128,7 @@ impl ApmRecorder {
         name: &str,
         span_type: &str,
     ) -> ApmSpan {
-        let id = format!(
-            "{:016x}",
-            self.span_counter.fetch_add(1, Ordering::Relaxed)
-        );
+        let id = format!("{:016x}", self.span_counter.fetch_add(1, Ordering::Relaxed));
         ApmSpan {
             span_id: id,
             transaction_id: transaction_id.to_string(),
@@ -176,9 +170,9 @@ impl ApmRecorder {
             && let Some(pos) = spans
                 .iter()
                 .position(|s| s.transaction_id == span.transaction_id)
-            {
-                spans.remove(pos);
-            }
+        {
+            spans.remove(pos);
+        }
         spans.push(span);
     }
 
@@ -221,17 +215,17 @@ impl ApmRecorder {
             return TransactionStats::default();
         }
 
-        let durations: Vec<i64> = matching.iter().map(|t| t.duration_ms.expect("operation should succeed")).collect();
+        let durations: Vec<i64> = matching
+            .iter()
+            .map(|t| t.duration_ms.expect("operation should succeed"))
+            .collect();
         let count = durations.len() as u64;
         let sum: i64 = durations.iter().sum();
         let min = *durations.iter().min().expect("operation should succeed");
         let max = *durations.iter().max().expect("operation should succeed");
         let avg = sum as f64 / count as f64;
 
-        let error_count = matching
-            .iter()
-            .filter(|t| t.result != "success")
-            .count() as u64;
+        let error_count = matching.iter().filter(|t| t.result != "success").count() as u64;
 
         TransactionStats {
             name: name.to_string(),
@@ -300,10 +294,7 @@ impl ApmRecorder {
         let mut name_counts: HashMap<String, Vec<i64>> = HashMap::new();
         for txn in txns.iter() {
             if let Some(dur) = txn.duration_ms {
-                name_counts
-                    .entry(txn.name.clone())
-                    .or_default()
-                    .push(dur);
+                name_counts.entry(txn.name.clone()).or_default().push(dur);
             }
         }
 

@@ -5,12 +5,18 @@
 //! Provides task CRUD, cron scheduling, run history tracking,
 //! task dependencies, parallel execution, error recovery, and task execution.
 
+use crate::workflow_engine::{WorkflowTemplateAnalytics, WorkflowTemplateRecommendation};
 use chrono::{DateTime, Utc};
+use civit_db::models::{
+    ScheduledTaskTemplateCategoryV20, ScheduledTaskTemplateRatingV20, ScheduledTaskTemplateV8,
+    ScheduledTaskTemplateV10, ScheduledTaskTemplateV11, ScheduledTaskTemplateV12,
+    ScheduledTaskTemplateV13, ScheduledTaskTemplateV15, ScheduledTaskTemplateV16,
+    ScheduledTaskTemplateV17, ScheduledTaskTemplateV18, ScheduledTaskTemplateV19,
+    WorkflowTemplateReviewV7,
+};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 use uuid::Uuid;
-use civit_db::models::{ScheduledTaskTemplateV8, WorkflowTemplateReviewV7, ScheduledTaskTemplateV10, ScheduledTaskTemplateV11, ScheduledTaskTemplateV12, ScheduledTaskTemplateV13, ScheduledTaskTemplateV15, ScheduledTaskTemplateV16, ScheduledTaskTemplateV17, ScheduledTaskTemplateV18, ScheduledTaskTemplateV19, ScheduledTaskTemplateRatingV20, ScheduledTaskTemplateCategoryV20};
-use crate::workflow_engine::{WorkflowTemplateAnalytics, WorkflowTemplateRecommendation};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ScheduledTask {
@@ -865,10 +871,7 @@ impl ScheduledTaskService {
         Ok(row.into())
     }
 
-    pub async fn mark_completed(
-        &self,
-        id: Uuid,
-    ) -> Result<ScheduledTask, sqlx::Error> {
+    pub async fn mark_completed(&self, id: Uuid) -> Result<ScheduledTask, sqlx::Error> {
         let task = self.get_task(id).await?;
         let task = task.ok_or_else(|| sqlx::Error::RowNotFound)?;
 
@@ -888,10 +891,7 @@ impl ScheduledTaskService {
         Ok(row.into())
     }
 
-    pub async fn execute_task(
-        &self,
-        task_id: Uuid,
-    ) -> Result<TaskExecutionResult, sqlx::Error> {
+    pub async fn execute_task(&self, task_id: Uuid) -> Result<TaskExecutionResult, sqlx::Error> {
         let task = self.get_task(task_id).await?;
         let task = task.ok_or_else(|| sqlx::Error::RowNotFound)?;
 
@@ -964,11 +964,7 @@ impl ScheduledTaskService {
         Ok(row.into())
     }
 
-    pub async fn fail_run(
-        &self,
-        run_id: Uuid,
-        error: &str,
-    ) -> Result<TaskRun, sqlx::Error> {
+    pub async fn fail_run(&self, run_id: Uuid, error: &str) -> Result<TaskRun, sqlx::Error> {
         let result = serde_json::json!({"error": error});
         let row = sqlx::query_as::<_, TaskRunRow>(
             r#"UPDATE scheduled_task_runs SET status = 'failed', completed_at = NOW(), result = $2
@@ -1013,10 +1009,7 @@ impl ScheduledTaskService {
         Ok(rows.into_iter().map(|r| r.into()).collect())
     }
 
-    pub async fn get_latest_run(
-        &self,
-        task_id: Uuid,
-    ) -> Result<Option<TaskRun>, sqlx::Error> {
+    pub async fn get_latest_run(&self, task_id: Uuid) -> Result<Option<TaskRun>, sqlx::Error> {
         let row = sqlx::query_as::<_, TaskRunRow>(
             r#"SELECT id, task_id, status, started_at, completed_at, result
              FROM scheduled_task_runs WHERE task_id = $1
@@ -1102,10 +1095,7 @@ impl ScheduledTaskService {
         Ok(result.rows_affected() > 0)
     }
 
-    pub async fn are_dependencies_met(
-        &self,
-        task_id: Uuid,
-    ) -> Result<bool, sqlx::Error> {
+    pub async fn are_dependencies_met(&self, task_id: Uuid) -> Result<bool, sqlx::Error> {
         let deps = self.get_dependency_tasks(task_id).await?;
 
         if deps.is_empty() {
@@ -1150,10 +1140,7 @@ impl ScheduledTaskService {
 
     // --- Error Recovery ---
 
-    pub async fn retry_failed_run(
-        &self,
-        run_id: Uuid,
-    ) -> Result<TaskRun, sqlx::Error> {
+    pub async fn retry_failed_run(&self, run_id: Uuid) -> Result<TaskRun, sqlx::Error> {
         let run = self.get_run(run_id).await?;
         let run = run.ok_or_else(|| sqlx::Error::RowNotFound)?;
 
@@ -1171,10 +1158,7 @@ impl ScheduledTaskService {
         .await
     }
 
-    pub async fn get_failed_runs(
-        &self,
-        task_id: Uuid,
-    ) -> Result<Vec<TaskRun>, sqlx::Error> {
+    pub async fn get_failed_runs(&self, task_id: Uuid) -> Result<Vec<TaskRun>, sqlx::Error> {
         let rows = sqlx::query_as::<_, TaskRunRow>(
             r#"SELECT id, task_id, status, started_at, completed_at, result
              FROM scheduled_task_runs WHERE task_id = $1 AND status = 'failed'
@@ -1230,7 +1214,10 @@ impl ScheduledTaskService {
         Ok(row.into())
     }
 
-    pub async fn get_template(&self, id: Uuid) -> Result<Option<ScheduledTaskTemplate>, sqlx::Error> {
+    pub async fn get_template(
+        &self,
+        id: Uuid,
+    ) -> Result<Option<ScheduledTaskTemplate>, sqlx::Error> {
         let row = sqlx::query_as::<_, ScheduledTaskTemplateRow>(
             r#"SELECT id, name, description, task_type, config, is_public, author_id, usage_count, created_at
              FROM scheduled_task_templates WHERE id = $1"#,
@@ -1333,7 +1320,10 @@ impl ScheduledTaskService {
         Ok(result.rows_affected() > 0)
     }
 
-    pub async fn get_popular_templates(&self, limit: i64) -> Result<Vec<ScheduledTaskTemplate>, sqlx::Error> {
+    pub async fn get_popular_templates(
+        &self,
+        limit: i64,
+    ) -> Result<Vec<ScheduledTaskTemplate>, sqlx::Error> {
         let rows = sqlx::query_as::<_, ScheduledTaskTemplateRow>(
             r#"SELECT id, name, description, task_type, config, is_public, author_id, usage_count, created_at
              FROM scheduled_task_templates WHERE is_public = true
@@ -1352,12 +1342,16 @@ impl ScheduledTaskService {
         user_id: Uuid,
         task_name: Option<&str>,
     ) -> Result<ScheduledTask, sqlx::Error> {
-        let template = self.get_template(template_id).await?
+        let template = self
+            .get_template(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let name = task_name.unwrap_or(&template.name);
 
-        let cron_expression = template.config.get("cron_expression")
+        let cron_expression = template
+            .config
+            .get("cron_expression")
             .and_then(|v| v.as_str())
             .unwrap_or("0 * * * *")
             .to_string();
@@ -1508,12 +1502,13 @@ impl ScheduledTaskService {
         task_id: Uuid,
         input: Option<serde_json::Value>,
     ) -> Result<ScheduledTaskExecution, sqlx::Error> {
-        let execution = self.create_execution(CreateScheduledTaskExecution {
-            task_id,
-            input,
-        }).await?;
+        let execution = self
+            .create_execution(CreateScheduledTaskExecution { task_id, input })
+            .await?;
 
-        let task = self.get_task(task_id).await?
+        let task = self
+            .get_task(task_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let _ = self.mark_running(task_id).await;
@@ -1526,32 +1521,32 @@ impl ScheduledTaskService {
 
         let _ = self.mark_completed(task_id).await;
 
-        self.update_execution_status(
-            execution.id,
-            "completed",
-            Some(output),
-            None,
-        ).await
+        self.update_execution_status(execution.id, "completed", Some(output), None)
+            .await
     }
 
     pub async fn cancel_execution(
         &self,
         execution_id: Uuid,
     ) -> Result<ScheduledTaskExecution, sqlx::Error> {
-        self.update_execution_status(execution_id, "cancelled", None, None).await
+        self.update_execution_status(execution_id, "cancelled", None, None)
+            .await
     }
 
     pub async fn retry_execution(
         &self,
         execution_id: Uuid,
     ) -> Result<ScheduledTaskExecution, sqlx::Error> {
-        let execution = self.get_execution(execution_id).await?
+        let execution = self
+            .get_execution(execution_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         self.create_execution(CreateScheduledTaskExecution {
             task_id: execution.task_id,
             input: Some(execution.input),
-        }).await
+        })
+        .await
     }
 
     pub async fn get_execution_stats(
@@ -1646,7 +1641,10 @@ impl ScheduledTaskService {
         Ok(row.into())
     }
 
-    pub async fn get_template_v2(&self, id: Uuid) -> Result<Option<ScheduledTaskTemplateV2>, sqlx::Error> {
+    pub async fn get_template_v2(
+        &self,
+        id: Uuid,
+    ) -> Result<Option<ScheduledTaskTemplateV2>, sqlx::Error> {
         let row = sqlx::query_as::<_, ScheduledTaskTemplateV2Row>(
             r#"SELECT id, name, description, task_type, config, is_public, author_id, usage_count, rating, created_at
              FROM scheduled_task_templates_v2 WHERE id = $1"#,
@@ -1669,7 +1667,9 @@ impl ScheduledTaskService {
         Ok(rows.into_iter().map(|r| r.into()).collect())
     }
 
-    pub async fn list_public_templates_v2(&self) -> Result<Vec<ScheduledTaskTemplateV2>, sqlx::Error> {
+    pub async fn list_public_templates_v2(
+        &self,
+    ) -> Result<Vec<ScheduledTaskTemplateV2>, sqlx::Error> {
         let rows = sqlx::query_as::<_, ScheduledTaskTemplateV2Row>(
             r#"SELECT id, name, description, task_type, config, is_public, author_id, usage_count, rating, created_at
              FROM scheduled_task_templates_v2 WHERE is_public = true ORDER BY rating DESC, usage_count DESC"#,
@@ -1737,10 +1737,12 @@ impl ScheduledTaskService {
         template_id: Uuid,
         _user_id: Uuid,
     ) -> Result<(), sqlx::Error> {
-        sqlx::query("UPDATE scheduled_task_templates_v2 SET usage_count = usage_count + 1 WHERE id = $1")
-            .bind(template_id)
-            .execute(&self.pool)
-            .await?;
+        sqlx::query(
+            "UPDATE scheduled_task_templates_v2 SET usage_count = usage_count + 1 WHERE id = $1",
+        )
+        .bind(template_id)
+        .execute(&self.pool)
+        .await?;
 
         Ok(())
     }
@@ -1774,7 +1776,9 @@ impl ScheduledTaskService {
         &self,
         template_id: Uuid,
     ) -> Result<Vec<TaskTemplateRecommendation>, sqlx::Error> {
-        let template = self.get_template_v2(template_id).await?
+        let template = self
+            .get_template_v2(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let analytics = self.get_template_v2_analytics(template_id).await?;
@@ -1854,12 +1858,16 @@ impl ScheduledTaskService {
         user_id: Uuid,
         task_name: Option<&str>,
     ) -> Result<ScheduledTask, sqlx::Error> {
-        let template = self.get_template_v2(template_id).await?
+        let template = self
+            .get_template_v2(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let name = task_name.unwrap_or(&template.name);
 
-        let cron_expression = template.config.get("cron_expression")
+        let cron_expression = template
+            .config
+            .get("cron_expression")
             .and_then(|v| v.as_str())
             .unwrap_or("0 * * * *")
             .to_string();
@@ -1903,7 +1911,10 @@ impl ScheduledTaskService {
         Ok(row.into())
     }
 
-    pub async fn get_template_v3(&self, id: Uuid) -> Result<Option<ScheduledTaskTemplateV3>, sqlx::Error> {
+    pub async fn get_template_v3(
+        &self,
+        id: Uuid,
+    ) -> Result<Option<ScheduledTaskTemplateV3>, sqlx::Error> {
         let row = sqlx::query_as::<_, ScheduledTaskTemplateV3Row>(
             r#"SELECT id, name, description, task_type, config, is_public, author_id, usage_count, rating, created_at
              FROM scheduled_task_templates_v3 WHERE id = $1"#,
@@ -1926,7 +1937,9 @@ impl ScheduledTaskService {
         Ok(rows.into_iter().map(|r| r.into()).collect())
     }
 
-    pub async fn list_public_templates_v3(&self) -> Result<Vec<ScheduledTaskTemplateV3>, sqlx::Error> {
+    pub async fn list_public_templates_v3(
+        &self,
+    ) -> Result<Vec<ScheduledTaskTemplateV3>, sqlx::Error> {
         let rows = sqlx::query_as::<_, ScheduledTaskTemplateV3Row>(
             r#"SELECT id, name, description, task_type, config, is_public, author_id, usage_count, rating, created_at
              FROM scheduled_task_templates_v3 WHERE is_public = true ORDER BY rating DESC, usage_count DESC"#,
@@ -1994,10 +2007,12 @@ impl ScheduledTaskService {
         template_id: Uuid,
         _user_id: Uuid,
     ) -> Result<(), sqlx::Error> {
-        sqlx::query("UPDATE scheduled_task_templates_v3 SET usage_count = usage_count + 1 WHERE id = $1")
-            .bind(template_id)
-            .execute(&self.pool)
-            .await?;
+        sqlx::query(
+            "UPDATE scheduled_task_templates_v3 SET usage_count = usage_count + 1 WHERE id = $1",
+        )
+        .bind(template_id)
+        .execute(&self.pool)
+        .await?;
 
         Ok(())
     }
@@ -2031,7 +2046,9 @@ impl ScheduledTaskService {
         &self,
         template_id: Uuid,
     ) -> Result<Vec<TaskTemplateRecommendation>, sqlx::Error> {
-        let template = self.get_template_v3(template_id).await?
+        let template = self
+            .get_template_v3(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let analytics = self.get_template_v3_analytics(template_id).await?;
@@ -2111,12 +2128,16 @@ impl ScheduledTaskService {
         user_id: Uuid,
         task_name: Option<&str>,
     ) -> Result<ScheduledTask, sqlx::Error> {
-        let template = self.get_template_v3(template_id).await?
+        let template = self
+            .get_template_v3(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let name = task_name.unwrap_or(&template.name);
 
-        let cron_expression = template.config.get("cron_expression")
+        let cron_expression = template
+            .config
+            .get("cron_expression")
             .and_then(|v| v.as_str())
             .unwrap_or("0 * * * *")
             .to_string();
@@ -2160,7 +2181,10 @@ impl ScheduledTaskService {
         Ok(row.into())
     }
 
-    pub async fn get_template_v4(&self, id: Uuid) -> Result<Option<ScheduledTaskTemplateV4>, sqlx::Error> {
+    pub async fn get_template_v4(
+        &self,
+        id: Uuid,
+    ) -> Result<Option<ScheduledTaskTemplateV4>, sqlx::Error> {
         let row = sqlx::query_as::<_, ScheduledTaskTemplateV4Row>(
             r#"SELECT id, name, description, task_type, config, is_public, author_id, usage_count, rating, created_at
              FROM scheduled_task_templates_v4 WHERE id = $1"#,
@@ -2183,7 +2207,9 @@ impl ScheduledTaskService {
         Ok(rows.into_iter().map(|r| r.into()).collect())
     }
 
-    pub async fn list_public_templates_v4(&self) -> Result<Vec<ScheduledTaskTemplateV4>, sqlx::Error> {
+    pub async fn list_public_templates_v4(
+        &self,
+    ) -> Result<Vec<ScheduledTaskTemplateV4>, sqlx::Error> {
         let rows = sqlx::query_as::<_, ScheduledTaskTemplateV4Row>(
             r#"SELECT id, name, description, task_type, config, is_public, author_id, usage_count, rating, created_at
              FROM scheduled_task_templates_v4 WHERE is_public = true ORDER BY rating DESC, usage_count DESC"#,
@@ -2251,10 +2277,12 @@ impl ScheduledTaskService {
         template_id: Uuid,
         _user_id: Uuid,
     ) -> Result<(), sqlx::Error> {
-        sqlx::query("UPDATE scheduled_task_templates_v4 SET usage_count = usage_count + 1 WHERE id = $1")
-            .bind(template_id)
-            .execute(&self.pool)
-            .await?;
+        sqlx::query(
+            "UPDATE scheduled_task_templates_v4 SET usage_count = usage_count + 1 WHERE id = $1",
+        )
+        .bind(template_id)
+        .execute(&self.pool)
+        .await?;
 
         Ok(())
     }
@@ -2288,7 +2316,9 @@ impl ScheduledTaskService {
         &self,
         template_id: Uuid,
     ) -> Result<Vec<TaskTemplateRecommendation>, sqlx::Error> {
-        let template = self.get_template_v4(template_id).await?
+        let template = self
+            .get_template_v4(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let analytics = self.get_template_v4_analytics(template_id).await?;
@@ -2368,12 +2398,16 @@ impl ScheduledTaskService {
         user_id: Uuid,
         task_name: Option<&str>,
     ) -> Result<ScheduledTask, sqlx::Error> {
-        let template = self.get_template_v4(template_id).await?
+        let template = self
+            .get_template_v4(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let name = task_name.unwrap_or(&template.name);
 
-        let cron_expression = template.config.get("cron_expression")
+        let cron_expression = template
+            .config
+            .get("cron_expression")
             .and_then(|v| v.as_str())
             .unwrap_or("0 * * * *")
             .to_string();
@@ -2417,7 +2451,10 @@ impl ScheduledTaskService {
         Ok(row.into())
     }
 
-    pub async fn get_template_v5(&self, id: Uuid) -> Result<Option<ScheduledTaskTemplateV5>, sqlx::Error> {
+    pub async fn get_template_v5(
+        &self,
+        id: Uuid,
+    ) -> Result<Option<ScheduledTaskTemplateV5>, sqlx::Error> {
         let row = sqlx::query_as::<_, ScheduledTaskTemplateV5Row>(
             r#"SELECT id, name, description, task_type, config, is_public, author_id, usage_count, rating, created_at
              FROM scheduled_task_templates_v5 WHERE id = $1"#,
@@ -2440,7 +2477,9 @@ impl ScheduledTaskService {
         Ok(rows.into_iter().map(|r| r.into()).collect())
     }
 
-    pub async fn list_public_templates_v5(&self) -> Result<Vec<ScheduledTaskTemplateV5>, sqlx::Error> {
+    pub async fn list_public_templates_v5(
+        &self,
+    ) -> Result<Vec<ScheduledTaskTemplateV5>, sqlx::Error> {
         let rows = sqlx::query_as::<_, ScheduledTaskTemplateV5Row>(
             r#"SELECT id, name, description, task_type, config, is_public, author_id, usage_count, rating, created_at
              FROM scheduled_task_templates_v5 WHERE is_public = true ORDER BY rating DESC, usage_count DESC"#,
@@ -2508,10 +2547,12 @@ impl ScheduledTaskService {
         template_id: Uuid,
         _user_id: Uuid,
     ) -> Result<(), sqlx::Error> {
-        sqlx::query("UPDATE scheduled_task_templates_v5 SET usage_count = usage_count + 1 WHERE id = $1")
-            .bind(template_id)
-            .execute(&self.pool)
-            .await?;
+        sqlx::query(
+            "UPDATE scheduled_task_templates_v5 SET usage_count = usage_count + 1 WHERE id = $1",
+        )
+        .bind(template_id)
+        .execute(&self.pool)
+        .await?;
 
         Ok(())
     }
@@ -2545,7 +2586,9 @@ impl ScheduledTaskService {
         &self,
         template_id: Uuid,
     ) -> Result<Vec<TaskTemplateRecommendation>, sqlx::Error> {
-        let template = self.get_template_v5(template_id).await?
+        let template = self
+            .get_template_v5(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let analytics = self.get_template_v5_analytics(template_id).await?;
@@ -2625,12 +2668,16 @@ impl ScheduledTaskService {
         user_id: Uuid,
         task_name: Option<&str>,
     ) -> Result<ScheduledTask, sqlx::Error> {
-        let template = self.get_template_v5(template_id).await?
+        let template = self
+            .get_template_v5(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let name = task_name.unwrap_or(&template.name);
 
-        let cron_expression = template.config.get("cron_expression")
+        let cron_expression = template
+            .config
+            .get("cron_expression")
             .and_then(|v| v.as_str())
             .unwrap_or("0 * * * *")
             .to_string();
@@ -2674,7 +2721,10 @@ impl ScheduledTaskService {
         Ok(row.into())
     }
 
-    pub async fn get_template_v6(&self, id: Uuid) -> Result<Option<ScheduledTaskTemplateV6>, sqlx::Error> {
+    pub async fn get_template_v6(
+        &self,
+        id: Uuid,
+    ) -> Result<Option<ScheduledTaskTemplateV6>, sqlx::Error> {
         let row = sqlx::query_as::<_, ScheduledTaskTemplateV6Row>(
             r#"SELECT id, name, description, task_type, config, is_public, author_id, usage_count, rating, created_at
              FROM scheduled_task_templates_v6 WHERE id = $1"#,
@@ -2697,7 +2747,9 @@ impl ScheduledTaskService {
         Ok(rows.into_iter().map(|r| r.into()).collect())
     }
 
-    pub async fn list_public_templates_v6(&self) -> Result<Vec<ScheduledTaskTemplateV6>, sqlx::Error> {
+    pub async fn list_public_templates_v6(
+        &self,
+    ) -> Result<Vec<ScheduledTaskTemplateV6>, sqlx::Error> {
         let rows = sqlx::query_as::<_, ScheduledTaskTemplateV6Row>(
             r#"SELECT id, name, description, task_type, config, is_public, author_id, usage_count, rating, created_at
              FROM scheduled_task_templates_v6 WHERE is_public = true ORDER BY rating DESC, usage_count DESC"#,
@@ -2765,10 +2817,12 @@ impl ScheduledTaskService {
         template_id: Uuid,
         _user_id: Uuid,
     ) -> Result<(), sqlx::Error> {
-        sqlx::query("UPDATE scheduled_task_templates_v6 SET usage_count = usage_count + 1 WHERE id = $1")
-            .bind(template_id)
-            .execute(&self.pool)
-            .await?;
+        sqlx::query(
+            "UPDATE scheduled_task_templates_v6 SET usage_count = usage_count + 1 WHERE id = $1",
+        )
+        .bind(template_id)
+        .execute(&self.pool)
+        .await?;
 
         Ok(())
     }
@@ -2802,7 +2856,9 @@ impl ScheduledTaskService {
         &self,
         template_id: Uuid,
     ) -> Result<Vec<TaskTemplateRecommendation>, sqlx::Error> {
-        let template = self.get_template_v6(template_id).await?
+        let template = self
+            .get_template_v6(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let analytics = self.get_template_v6_analytics(template_id).await?;
@@ -2882,12 +2938,16 @@ impl ScheduledTaskService {
         user_id: Uuid,
         task_name: Option<&str>,
     ) -> Result<ScheduledTask, sqlx::Error> {
-        let template = self.get_template_v6(template_id).await?
+        let template = self
+            .get_template_v6(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let name = task_name.unwrap_or(&template.name);
 
-        let cron_expression = template.config.get("cron_expression")
+        let cron_expression = template
+            .config
+            .get("cron_expression")
             .and_then(|v| v.as_str())
             .unwrap_or("0 * * * *")
             .to_string();
@@ -2931,7 +2991,10 @@ impl ScheduledTaskService {
         Ok(row.into())
     }
 
-    pub async fn get_template_v7(&self, id: Uuid) -> Result<Option<ScheduledTaskTemplateV7>, sqlx::Error> {
+    pub async fn get_template_v7(
+        &self,
+        id: Uuid,
+    ) -> Result<Option<ScheduledTaskTemplateV7>, sqlx::Error> {
         let row = sqlx::query_as::<_, ScheduledTaskTemplateV7Row>(
             r#"SELECT id, name, description, task_type, config, is_public, author_id, usage_count, rating, created_at
              FROM scheduled_task_templates_v7 WHERE id = $1"#,
@@ -2954,7 +3017,9 @@ impl ScheduledTaskService {
         Ok(rows.into_iter().map(|r| r.into()).collect())
     }
 
-    pub async fn list_public_templates_v7(&self) -> Result<Vec<ScheduledTaskTemplateV7>, sqlx::Error> {
+    pub async fn list_public_templates_v7(
+        &self,
+    ) -> Result<Vec<ScheduledTaskTemplateV7>, sqlx::Error> {
         let rows = sqlx::query_as::<_, ScheduledTaskTemplateV7Row>(
             r#"SELECT id, name, description, task_type, config, is_public, author_id, usage_count, rating, created_at
              FROM scheduled_task_templates_v7 WHERE is_public = true ORDER BY rating DESC, usage_count DESC"#,
@@ -3022,10 +3087,12 @@ impl ScheduledTaskService {
         template_id: Uuid,
         _user_id: Uuid,
     ) -> Result<(), sqlx::Error> {
-        sqlx::query("UPDATE scheduled_task_templates_v7 SET usage_count = usage_count + 1 WHERE id = $1")
-            .bind(template_id)
-            .execute(&self.pool)
-            .await?;
+        sqlx::query(
+            "UPDATE scheduled_task_templates_v7 SET usage_count = usage_count + 1 WHERE id = $1",
+        )
+        .bind(template_id)
+        .execute(&self.pool)
+        .await?;
 
         Ok(())
     }
@@ -3059,7 +3126,9 @@ impl ScheduledTaskService {
         &self,
         template_id: Uuid,
     ) -> Result<Vec<TaskTemplateRecommendation>, sqlx::Error> {
-        let template = self.get_template_v7(template_id).await?
+        let template = self
+            .get_template_v7(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let analytics = self.get_template_v7_analytics(template_id).await?;
@@ -3139,12 +3208,16 @@ impl ScheduledTaskService {
         user_id: Uuid,
         task_name: Option<&str>,
     ) -> Result<ScheduledTask, sqlx::Error> {
-        let template = self.get_template_v7(template_id).await?
+        let template = self
+            .get_template_v7(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let name = task_name.unwrap_or(&template.name);
 
-        let cron_expression = template.config.get("cron_expression")
+        let cron_expression = template
+            .config
+            .get("cron_expression")
             .and_then(|v| v.as_str())
             .unwrap_or("0 * * * *")
             .to_string();
@@ -3188,7 +3261,10 @@ impl ScheduledTaskService {
         Ok(row.into())
     }
 
-    pub async fn get_template_v8(&self, id: Uuid) -> Result<Option<ScheduledTaskTemplateV8>, sqlx::Error> {
+    pub async fn get_template_v8(
+        &self,
+        id: Uuid,
+    ) -> Result<Option<ScheduledTaskTemplateV8>, sqlx::Error> {
         let row = sqlx::query_as::<_, ScheduledTaskTemplateV8Row>(
             r#"SELECT id, name, description, task_type, config, is_public, author_id, usage_count, rating, created_at
              FROM scheduled_task_templates_v8 WHERE id = $1"#,
@@ -3211,7 +3287,9 @@ impl ScheduledTaskService {
         Ok(rows.into_iter().map(|r| r.into()).collect())
     }
 
-    pub async fn list_public_templates_v8(&self) -> Result<Vec<ScheduledTaskTemplateV8>, sqlx::Error> {
+    pub async fn list_public_templates_v8(
+        &self,
+    ) -> Result<Vec<ScheduledTaskTemplateV8>, sqlx::Error> {
         let rows = sqlx::query_as::<_, ScheduledTaskTemplateV8Row>(
             r#"SELECT id, name, description, task_type, config, is_public, author_id, usage_count, rating, created_at
              FROM scheduled_task_templates_v8 WHERE is_public = true ORDER BY rating DESC, usage_count DESC"#,
@@ -3279,10 +3357,12 @@ impl ScheduledTaskService {
         template_id: Uuid,
         _user_id: Uuid,
     ) -> Result<(), sqlx::Error> {
-        sqlx::query("UPDATE scheduled_task_templates_v8 SET usage_count = usage_count + 1 WHERE id = $1")
-            .bind(template_id)
-            .execute(&self.pool)
-            .await?;
+        sqlx::query(
+            "UPDATE scheduled_task_templates_v8 SET usage_count = usage_count + 1 WHERE id = $1",
+        )
+        .bind(template_id)
+        .execute(&self.pool)
+        .await?;
 
         Ok(())
     }
@@ -3316,7 +3396,9 @@ impl ScheduledTaskService {
         &self,
         template_id: Uuid,
     ) -> Result<Vec<TaskTemplateRecommendation>, sqlx::Error> {
-        let template = self.get_template_v8(template_id).await?
+        let template = self
+            .get_template_v8(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let analytics = self.get_template_v8_analytics(template_id).await?;
@@ -3396,12 +3478,16 @@ impl ScheduledTaskService {
         user_id: Uuid,
         task_name: Option<&str>,
     ) -> Result<ScheduledTask, sqlx::Error> {
-        let template = self.get_template_v8(template_id).await?
+        let template = self
+            .get_template_v8(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let name = task_name.unwrap_or(&template.name);
 
-        let cron_expression = template.config.get("cron_expression")
+        let cron_expression = template
+            .config
+            .get("cron_expression")
             .and_then(|v| v.as_str())
             .unwrap_or("0 * * * *")
             .to_string();
@@ -3445,7 +3531,10 @@ impl ScheduledTaskService {
         Ok(row.into())
     }
 
-    pub async fn get_template_v9(&self, id: Uuid) -> Result<Option<ScheduledTaskTemplateV8>, sqlx::Error> {
+    pub async fn get_template_v9(
+        &self,
+        id: Uuid,
+    ) -> Result<Option<ScheduledTaskTemplateV8>, sqlx::Error> {
         let row = sqlx::query_as::<_, ScheduledTaskTemplateV8Row>(
             r#"SELECT id, name, description, task_type, config, is_public, author_id, usage_count, rating, created_at
              FROM scheduled_task_templates_v9 WHERE id = $1"#,
@@ -3468,7 +3557,9 @@ impl ScheduledTaskService {
         Ok(rows.into_iter().map(|r| r.into()).collect())
     }
 
-    pub async fn list_public_templates_v9(&self) -> Result<Vec<ScheduledTaskTemplateV8>, sqlx::Error> {
+    pub async fn list_public_templates_v9(
+        &self,
+    ) -> Result<Vec<ScheduledTaskTemplateV8>, sqlx::Error> {
         let rows = sqlx::query_as::<_, ScheduledTaskTemplateV8Row>(
             r#"SELECT id, name, description, task_type, config, is_public, author_id, usage_count, rating, created_at
              FROM scheduled_task_templates_v9 WHERE is_public = true ORDER BY rating DESC, usage_count DESC"#,
@@ -3617,10 +3708,12 @@ impl ScheduledTaskService {
         template_id: Uuid,
         _user_id: Uuid,
     ) -> Result<(), sqlx::Error> {
-        sqlx::query("UPDATE scheduled_task_templates_v9 SET usage_count = usage_count + 1 WHERE id = $1")
-            .bind(template_id)
-            .execute(&self.pool)
-            .await?;
+        sqlx::query(
+            "UPDATE scheduled_task_templates_v9 SET usage_count = usage_count + 1 WHERE id = $1",
+        )
+        .bind(template_id)
+        .execute(&self.pool)
+        .await?;
 
         Ok(())
     }
@@ -3659,7 +3752,9 @@ impl ScheduledTaskService {
         &self,
         template_id: Uuid,
     ) -> Result<Vec<WorkflowTemplateRecommendation>, sqlx::Error> {
-        let template = self.get_template_v9(template_id).await?
+        let template = self
+            .get_template_v9(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let analytics = self.get_template_v9_analytics(template_id).await?;
@@ -3739,12 +3834,16 @@ impl ScheduledTaskService {
         user_id: Uuid,
         task_name: Option<&str>,
     ) -> Result<ScheduledTask, sqlx::Error> {
-        let template = self.get_template_v9(template_id).await?
+        let template = self
+            .get_template_v9(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let name = task_name.unwrap_or(&template.name);
 
-        let cron_expression = template.config.get("cron_expression")
+        let cron_expression = template
+            .config
+            .get("cron_expression")
             .and_then(|v| v.as_str())
             .unwrap_or("0 * * * *")
             .to_string();
@@ -3788,7 +3887,10 @@ impl ScheduledTaskService {
         Ok(row.into())
     }
 
-    pub async fn get_template_v10(&self, id: Uuid) -> Result<Option<ScheduledTaskTemplateV10>, sqlx::Error> {
+    pub async fn get_template_v10(
+        &self,
+        id: Uuid,
+    ) -> Result<Option<ScheduledTaskTemplateV10>, sqlx::Error> {
         let row = sqlx::query_as::<_, ScheduledTaskTemplateV10Row>(
             r#"SELECT id, name, description, task_type, config, is_public, author_id, usage_count, rating, created_at
              FROM scheduled_task_templates_v10 WHERE id = $1"#,
@@ -3811,7 +3913,9 @@ impl ScheduledTaskService {
         Ok(rows.into_iter().map(|r| r.into()).collect())
     }
 
-    pub async fn list_public_templates_v10(&self) -> Result<Vec<ScheduledTaskTemplateV10>, sqlx::Error> {
+    pub async fn list_public_templates_v10(
+        &self,
+    ) -> Result<Vec<ScheduledTaskTemplateV10>, sqlx::Error> {
         let rows = sqlx::query_as::<_, ScheduledTaskTemplateV10Row>(
             r#"SELECT id, name, description, task_type, config, is_public, author_id, usage_count, rating, created_at
              FROM scheduled_task_templates_v10 WHERE is_public = true ORDER BY rating DESC, usage_count DESC"#,
@@ -3960,10 +4064,12 @@ impl ScheduledTaskService {
         template_id: Uuid,
         _user_id: Uuid,
     ) -> Result<(), sqlx::Error> {
-        sqlx::query("UPDATE scheduled_task_templates_v10 SET usage_count = usage_count + 1 WHERE id = $1")
-            .bind(template_id)
-            .execute(&self.pool)
-            .await?;
+        sqlx::query(
+            "UPDATE scheduled_task_templates_v10 SET usage_count = usage_count + 1 WHERE id = $1",
+        )
+        .bind(template_id)
+        .execute(&self.pool)
+        .await?;
 
         Ok(())
     }
@@ -4002,7 +4108,9 @@ impl ScheduledTaskService {
         &self,
         template_id: Uuid,
     ) -> Result<Vec<WorkflowTemplateRecommendation>, sqlx::Error> {
-        let template = self.get_template_v10(template_id).await?
+        let template = self
+            .get_template_v10(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let analytics = self.get_template_v10_analytics(template_id).await?;
@@ -4082,12 +4190,16 @@ impl ScheduledTaskService {
         user_id: Uuid,
         task_name: Option<&str>,
     ) -> Result<ScheduledTask, sqlx::Error> {
-        let template = self.get_template_v10(template_id).await?
+        let template = self
+            .get_template_v10(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let name = task_name.unwrap_or(&template.name);
 
-        let cron_expression = template.config.get("cron_expression")
+        let cron_expression = template
+            .config
+            .get("cron_expression")
             .and_then(|v| v.as_str())
             .unwrap_or("0 * * * *")
             .to_string();
@@ -4131,7 +4243,10 @@ impl ScheduledTaskService {
         Ok(row)
     }
 
-    pub async fn get_template_v11(&self, id: Uuid) -> Result<Option<ScheduledTaskTemplateV11>, sqlx::Error> {
+    pub async fn get_template_v11(
+        &self,
+        id: Uuid,
+    ) -> Result<Option<ScheduledTaskTemplateV11>, sqlx::Error> {
         let row = sqlx::query_as::<_, ScheduledTaskTemplateV11>(
             r#"SELECT id, name, description, task_type, config, is_public, author_id, usage_count, rating, created_at
              FROM scheduled_task_templates_v11 WHERE id = $1"#,
@@ -4154,7 +4269,9 @@ impl ScheduledTaskService {
         Ok(rows)
     }
 
-    pub async fn list_public_templates_v11(&self) -> Result<Vec<ScheduledTaskTemplateV11>, sqlx::Error> {
+    pub async fn list_public_templates_v11(
+        &self,
+    ) -> Result<Vec<ScheduledTaskTemplateV11>, sqlx::Error> {
         let rows = sqlx::query_as::<_, ScheduledTaskTemplateV11>(
             r#"SELECT id, name, description, task_type, config, is_public, author_id, usage_count, rating, created_at
              FROM scheduled_task_templates_v11 WHERE is_public = true ORDER BY rating DESC, usage_count DESC"#,
@@ -4222,10 +4339,12 @@ impl ScheduledTaskService {
         template_id: Uuid,
         _user_id: Uuid,
     ) -> Result<(), sqlx::Error> {
-        sqlx::query("UPDATE scheduled_task_templates_v11 SET usage_count = usage_count + 1 WHERE id = $1")
-            .bind(template_id)
-            .execute(&self.pool)
-            .await?;
+        sqlx::query(
+            "UPDATE scheduled_task_templates_v11 SET usage_count = usage_count + 1 WHERE id = $1",
+        )
+        .bind(template_id)
+        .execute(&self.pool)
+        .await?;
 
         Ok(())
     }
@@ -4261,7 +4380,9 @@ impl ScheduledTaskService {
         &self,
         template_id: Uuid,
     ) -> Result<Vec<TaskTemplateRecommendation>, sqlx::Error> {
-        let template = self.get_template_v11(template_id).await?
+        let template = self
+            .get_template_v11(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let analytics = self.get_template_v11_analytics(template_id).await?;
@@ -4341,12 +4462,16 @@ impl ScheduledTaskService {
         user_id: Uuid,
         task_name: Option<&str>,
     ) -> Result<ScheduledTask, sqlx::Error> {
-        let template = self.get_template_v11(template_id).await?
+        let template = self
+            .get_template_v11(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let name = task_name.unwrap_or(&template.name);
 
-        let cron_expression = template.config.get("cron_expression")
+        let cron_expression = template
+            .config
+            .get("cron_expression")
             .and_then(|v| v.as_str())
             .unwrap_or("0 * * * *")
             .to_string();
@@ -4457,7 +4582,10 @@ impl ScheduledTaskService {
         Ok(row.into())
     }
 
-    pub async fn get_template_v12(&self, id: Uuid) -> Result<Option<ScheduledTaskTemplateV12>, sqlx::Error> {
+    pub async fn get_template_v12(
+        &self,
+        id: Uuid,
+    ) -> Result<Option<ScheduledTaskTemplateV12>, sqlx::Error> {
         let row = sqlx::query_as::<_, ScheduledTaskTemplateV12Row>(
             r#"SELECT id, name, description, task_type, config, is_public, author_id, usage_count, rating, created_at
              FROM scheduled_task_templates_v12 WHERE id = $1"#,
@@ -4480,7 +4608,9 @@ impl ScheduledTaskService {
         Ok(rows.into_iter().map(|r| r.into()).collect())
     }
 
-    pub async fn list_public_templates_v12(&self) -> Result<Vec<ScheduledTaskTemplateV12>, sqlx::Error> {
+    pub async fn list_public_templates_v12(
+        &self,
+    ) -> Result<Vec<ScheduledTaskTemplateV12>, sqlx::Error> {
         let rows = sqlx::query_as::<_, ScheduledTaskTemplateV12Row>(
             r#"SELECT id, name, description, task_type, config, is_public, author_id, usage_count, rating, created_at
              FROM scheduled_task_templates_v12 WHERE is_public = true ORDER BY rating DESC, usage_count DESC"#,
@@ -4548,10 +4678,12 @@ impl ScheduledTaskService {
         template_id: Uuid,
         _user_id: Uuid,
     ) -> Result<(), sqlx::Error> {
-        sqlx::query("UPDATE scheduled_task_templates_v12 SET usage_count = usage_count + 1 WHERE id = $1")
-            .bind(template_id)
-            .execute(&self.pool)
-            .await?;
+        sqlx::query(
+            "UPDATE scheduled_task_templates_v12 SET usage_count = usage_count + 1 WHERE id = $1",
+        )
+        .bind(template_id)
+        .execute(&self.pool)
+        .await?;
 
         Ok(())
     }
@@ -4585,7 +4717,9 @@ impl ScheduledTaskService {
         &self,
         template_id: Uuid,
     ) -> Result<Vec<TaskTemplateRecommendation>, sqlx::Error> {
-        let template = self.get_template_v12(template_id).await?
+        let template = self
+            .get_template_v12(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let analytics = self.get_template_v12_analytics(template_id).await?;
@@ -4665,12 +4799,16 @@ impl ScheduledTaskService {
         user_id: Uuid,
         task_name: Option<&str>,
     ) -> Result<ScheduledTask, sqlx::Error> {
-        let template = self.get_template_v12(template_id).await?
+        let template = self
+            .get_template_v12(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let name = task_name.unwrap_or(&template.name);
 
-        let cron_expression = template.config.get("cron_expression")
+        let cron_expression = template
+            .config
+            .get("cron_expression")
             .and_then(|v| v.as_str())
             .unwrap_or("0 * * * *")
             .to_string();
@@ -4766,7 +4904,10 @@ impl ScheduledTaskService {
         Ok(row.into())
     }
 
-    pub async fn get_template_v13(&self, id: Uuid) -> Result<Option<ScheduledTaskTemplateV13>, sqlx::Error> {
+    pub async fn get_template_v13(
+        &self,
+        id: Uuid,
+    ) -> Result<Option<ScheduledTaskTemplateV13>, sqlx::Error> {
         let row = sqlx::query_as::<_, ScheduledTaskTemplateV13Row>(
             r#"SELECT id, name, description, task_type, config, is_public, author_id, usage_count, rating, created_at
              FROM scheduled_task_templates_v13 WHERE id = $1"#,
@@ -4789,7 +4930,9 @@ impl ScheduledTaskService {
         Ok(rows.into_iter().map(|r| r.into()).collect())
     }
 
-    pub async fn list_public_templates_v13(&self) -> Result<Vec<ScheduledTaskTemplateV13>, sqlx::Error> {
+    pub async fn list_public_templates_v13(
+        &self,
+    ) -> Result<Vec<ScheduledTaskTemplateV13>, sqlx::Error> {
         let rows = sqlx::query_as::<_, ScheduledTaskTemplateV13Row>(
             r#"SELECT id, name, description, task_type, config, is_public, author_id, usage_count, rating, created_at
              FROM scheduled_task_templates_v13 WHERE is_public = true ORDER BY rating DESC, usage_count DESC"#,
@@ -4857,10 +5000,12 @@ impl ScheduledTaskService {
         template_id: Uuid,
         _user_id: Uuid,
     ) -> Result<(), sqlx::Error> {
-        sqlx::query("UPDATE scheduled_task_templates_v13 SET usage_count = usage_count + 1 WHERE id = $1")
-            .bind(template_id)
-            .execute(&self.pool)
-            .await?;
+        sqlx::query(
+            "UPDATE scheduled_task_templates_v13 SET usage_count = usage_count + 1 WHERE id = $1",
+        )
+        .bind(template_id)
+        .execute(&self.pool)
+        .await?;
 
         Ok(())
     }
@@ -4894,7 +5039,9 @@ impl ScheduledTaskService {
         &self,
         template_id: Uuid,
     ) -> Result<Vec<TaskTemplateRecommendation>, sqlx::Error> {
-        let template = self.get_template_v13(template_id).await?
+        let template = self
+            .get_template_v13(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let analytics = self.get_template_v13_analytics(template_id).await?;
@@ -4974,12 +5121,16 @@ impl ScheduledTaskService {
         user_id: Uuid,
         task_name: Option<&str>,
     ) -> Result<ScheduledTask, sqlx::Error> {
-        let template = self.get_template_v13(template_id).await?
+        let template = self
+            .get_template_v13(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let name = task_name.unwrap_or(&template.name);
 
-        let cron_expression = template.config.get("cron_expression")
+        let cron_expression = template
+            .config
+            .get("cron_expression")
             .and_then(|v| v.as_str())
             .unwrap_or("0 * * * *")
             .to_string();
@@ -5054,7 +5205,10 @@ impl ScheduledTaskService {
         Ok(row.into())
     }
 
-    pub async fn get_template_v15(&self, id: Uuid) -> Result<Option<ScheduledTaskTemplateV15>, sqlx::Error> {
+    pub async fn get_template_v15(
+        &self,
+        id: Uuid,
+    ) -> Result<Option<ScheduledTaskTemplateV15>, sqlx::Error> {
         #[derive(Debug, sqlx::FromRow)]
         struct ScheduledTaskTemplateV15Row {
             id: Uuid,
@@ -5139,7 +5293,9 @@ impl ScheduledTaskService {
         Ok(rows.into_iter().map(|r| r.into()).collect())
     }
 
-    pub async fn list_public_templates_v15(&self) -> Result<Vec<ScheduledTaskTemplateV15>, sqlx::Error> {
+    pub async fn list_public_templates_v15(
+        &self,
+    ) -> Result<Vec<ScheduledTaskTemplateV15>, sqlx::Error> {
         #[derive(Debug, sqlx::FromRow)]
         struct ScheduledTaskTemplateV15Row {
             id: Uuid,
@@ -5300,10 +5456,12 @@ impl ScheduledTaskService {
         template_id: Uuid,
         _user_id: Uuid,
     ) -> Result<(), sqlx::Error> {
-        sqlx::query("UPDATE scheduled_task_templates_v15 SET usage_count = usage_count + 1 WHERE id = $1")
-            .bind(template_id)
-            .execute(&self.pool)
-            .await?;
+        sqlx::query(
+            "UPDATE scheduled_task_templates_v15 SET usage_count = usage_count + 1 WHERE id = $1",
+        )
+        .bind(template_id)
+        .execute(&self.pool)
+        .await?;
 
         Ok(())
     }
@@ -5337,7 +5495,9 @@ impl ScheduledTaskService {
         &self,
         template_id: Uuid,
     ) -> Result<Vec<TaskTemplateRecommendation>, sqlx::Error> {
-        let template = self.get_template_v15(template_id).await?
+        let template = self
+            .get_template_v15(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let analytics = self.get_template_v15_analytics(template_id).await?;
@@ -5479,12 +5639,16 @@ impl ScheduledTaskService {
         user_id: Uuid,
         task_name: Option<&str>,
     ) -> Result<ScheduledTask, sqlx::Error> {
-        let template = self.get_template_v15(template_id).await?
+        let template = self
+            .get_template_v15(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let name = task_name.unwrap_or(&template.name);
 
-        let cron_expression = template.config.get("cron_expression")
+        let cron_expression = template
+            .config
+            .get("cron_expression")
             .and_then(|v| v.as_str())
             .unwrap_or("0 * * * *")
             .to_string();
@@ -5553,7 +5717,10 @@ impl ScheduledTaskService {
         })
     }
 
-    pub async fn get_template_v16(&self, id: Uuid) -> Result<Option<ScheduledTaskTemplateV16>, sqlx::Error> {
+    pub async fn get_template_v16(
+        &self,
+        id: Uuid,
+    ) -> Result<Option<ScheduledTaskTemplateV16>, sqlx::Error> {
         #[derive(Debug, sqlx::FromRow)]
         struct Row {
             id: Uuid,
@@ -5612,21 +5779,26 @@ impl ScheduledTaskService {
         .fetch_all(&self.pool)
         .await?;
 
-        Ok(rows.into_iter().map(|r| ScheduledTaskTemplateV16 {
-            id: r.id,
-            name: r.name,
-            description: r.description,
-            task_type: r.task_type,
-            config: r.config,
-            is_public: r.is_public,
-            author_id: r.author_id,
-            usage_count: r.usage_count,
-            rating: r.rating,
-            created_at: r.created_at,
-        }).collect())
+        Ok(rows
+            .into_iter()
+            .map(|r| ScheduledTaskTemplateV16 {
+                id: r.id,
+                name: r.name,
+                description: r.description,
+                task_type: r.task_type,
+                config: r.config,
+                is_public: r.is_public,
+                author_id: r.author_id,
+                usage_count: r.usage_count,
+                rating: r.rating,
+                created_at: r.created_at,
+            })
+            .collect())
     }
 
-    pub async fn list_public_templates_v16(&self) -> Result<Vec<ScheduledTaskTemplateV16>, sqlx::Error> {
+    pub async fn list_public_templates_v16(
+        &self,
+    ) -> Result<Vec<ScheduledTaskTemplateV16>, sqlx::Error> {
         #[derive(Debug, sqlx::FromRow)]
         struct Row {
             id: Uuid,
@@ -5648,18 +5820,21 @@ impl ScheduledTaskService {
         .fetch_all(&self.pool)
         .await?;
 
-        Ok(rows.into_iter().map(|r| ScheduledTaskTemplateV16 {
-            id: r.id,
-            name: r.name,
-            description: r.description,
-            task_type: r.task_type,
-            config: r.config,
-            is_public: r.is_public,
-            author_id: r.author_id,
-            usage_count: r.usage_count,
-            rating: r.rating,
-            created_at: r.created_at,
-        }).collect())
+        Ok(rows
+            .into_iter()
+            .map(|r| ScheduledTaskTemplateV16 {
+                id: r.id,
+                name: r.name,
+                description: r.description,
+                task_type: r.task_type,
+                config: r.config,
+                is_public: r.is_public,
+                author_id: r.author_id,
+                usage_count: r.usage_count,
+                rating: r.rating,
+                created_at: r.created_at,
+            })
+            .collect())
     }
 
     pub async fn list_templates_v16_by_type(
@@ -5689,18 +5864,21 @@ impl ScheduledTaskService {
         .fetch_all(&self.pool)
         .await?;
 
-        Ok(rows.into_iter().map(|r| ScheduledTaskTemplateV16 {
-            id: r.id,
-            name: r.name,
-            description: r.description,
-            task_type: r.task_type,
-            config: r.config,
-            is_public: r.is_public,
-            author_id: r.author_id,
-            usage_count: r.usage_count,
-            rating: r.rating,
-            created_at: r.created_at,
-        }).collect())
+        Ok(rows
+            .into_iter()
+            .map(|r| ScheduledTaskTemplateV16 {
+                id: r.id,
+                name: r.name,
+                description: r.description,
+                task_type: r.task_type,
+                config: r.config,
+                is_public: r.is_public,
+                author_id: r.author_id,
+                usage_count: r.usage_count,
+                rating: r.rating,
+                created_at: r.created_at,
+            })
+            .collect())
     }
 
     pub async fn update_template_v16(
@@ -5769,10 +5947,12 @@ impl ScheduledTaskService {
         template_id: Uuid,
         _user_id: Uuid,
     ) -> Result<(), sqlx::Error> {
-        sqlx::query("UPDATE scheduled_task_templates_v16 SET usage_count = usage_count + 1 WHERE id = $1")
-            .bind(template_id)
-            .execute(&self.pool)
-            .await?;
+        sqlx::query(
+            "UPDATE scheduled_task_templates_v16 SET usage_count = usage_count + 1 WHERE id = $1",
+        )
+        .bind(template_id)
+        .execute(&self.pool)
+        .await?;
 
         Ok(())
     }
@@ -5806,7 +5986,9 @@ impl ScheduledTaskService {
         &self,
         template_id: Uuid,
     ) -> Result<Vec<TaskTemplateRecommendation>, sqlx::Error> {
-        let template = self.get_template_v16(template_id).await?
+        let template = self
+            .get_template_v16(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let analytics = self.get_template_v16_analytics(template_id).await?;
@@ -5872,18 +6054,21 @@ impl ScheduledTaskService {
         .fetch_all(&self.pool)
         .await?;
 
-        Ok(rows.into_iter().map(|r| ScheduledTaskTemplateV16 {
-            id: r.id,
-            name: r.name,
-            description: r.description,
-            task_type: r.task_type,
-            config: r.config,
-            is_public: r.is_public,
-            author_id: r.author_id,
-            usage_count: r.usage_count,
-            rating: r.rating,
-            created_at: r.created_at,
-        }).collect())
+        Ok(rows
+            .into_iter()
+            .map(|r| ScheduledTaskTemplateV16 {
+                id: r.id,
+                name: r.name,
+                description: r.description,
+                task_type: r.task_type,
+                config: r.config,
+                is_public: r.is_public,
+                author_id: r.author_id,
+                usage_count: r.usage_count,
+                rating: r.rating,
+                created_at: r.created_at,
+            })
+            .collect())
     }
 
     pub async fn search_marketplace_templates_v16(
@@ -5916,18 +6101,21 @@ impl ScheduledTaskService {
         .fetch_all(&self.pool)
         .await?;
 
-        Ok(rows.into_iter().map(|r| ScheduledTaskTemplateV16 {
-            id: r.id,
-            name: r.name,
-            description: r.description,
-            task_type: r.task_type,
-            config: r.config,
-            is_public: r.is_public,
-            author_id: r.author_id,
-            usage_count: r.usage_count,
-            rating: r.rating,
-            created_at: r.created_at,
-        }).collect())
+        Ok(rows
+            .into_iter()
+            .map(|r| ScheduledTaskTemplateV16 {
+                id: r.id,
+                name: r.name,
+                description: r.description,
+                task_type: r.task_type,
+                config: r.config,
+                is_public: r.is_public,
+                author_id: r.author_id,
+                usage_count: r.usage_count,
+                rating: r.rating,
+                created_at: r.created_at,
+            })
+            .collect())
     }
 
     pub async fn create_task_from_template_v16(
@@ -5936,12 +6124,16 @@ impl ScheduledTaskService {
         user_id: Uuid,
         task_name: Option<&str>,
     ) -> Result<ScheduledTask, sqlx::Error> {
-        let template = self.get_template_v16(template_id).await?
+        let template = self
+            .get_template_v16(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let name = task_name.unwrap_or(&template.name);
 
-        let cron_expression = template.config.get("cron_expression")
+        let cron_expression = template
+            .config
+            .get("cron_expression")
             .and_then(|v| v.as_str())
             .unwrap_or("0 * * * *")
             .to_string();
@@ -5985,7 +6177,10 @@ impl ScheduledTaskService {
         Ok(row)
     }
 
-    pub async fn get_template_v17(&self, id: Uuid) -> Result<Option<ScheduledTaskTemplateV17>, sqlx::Error> {
+    pub async fn get_template_v17(
+        &self,
+        id: Uuid,
+    ) -> Result<Option<ScheduledTaskTemplateV17>, sqlx::Error> {
         let row = sqlx::query_as::<_, ScheduledTaskTemplateV17>(
             r#"SELECT id, name, description, task_type, config, is_public, author_id, usage_count, rating, created_at
              FROM scheduled_task_templates_v17 WHERE id = $1"#,
@@ -6008,7 +6203,9 @@ impl ScheduledTaskService {
         Ok(rows)
     }
 
-    pub async fn list_public_templates_v17(&self) -> Result<Vec<ScheduledTaskTemplateV17>, sqlx::Error> {
+    pub async fn list_public_templates_v17(
+        &self,
+    ) -> Result<Vec<ScheduledTaskTemplateV17>, sqlx::Error> {
         let rows = sqlx::query_as::<_, ScheduledTaskTemplateV17>(
             r#"SELECT id, name, description, task_type, config, is_public, author_id, usage_count, rating, created_at
              FROM scheduled_task_templates_v17 WHERE is_public = true ORDER BY rating DESC, usage_count DESC"#,
@@ -6076,10 +6273,12 @@ impl ScheduledTaskService {
         template_id: Uuid,
         _user_id: Uuid,
     ) -> Result<(), sqlx::Error> {
-        sqlx::query("UPDATE scheduled_task_templates_v17 SET usage_count = usage_count + 1 WHERE id = $1")
-            .bind(template_id)
-            .execute(&self.pool)
-            .await?;
+        sqlx::query(
+            "UPDATE scheduled_task_templates_v17 SET usage_count = usage_count + 1 WHERE id = $1",
+        )
+        .bind(template_id)
+        .execute(&self.pool)
+        .await?;
 
         Ok(())
     }
@@ -6113,7 +6312,9 @@ impl ScheduledTaskService {
         &self,
         template_id: Uuid,
     ) -> Result<Vec<TaskTemplateRecommendation>, sqlx::Error> {
-        let template = self.get_template_v17(template_id).await?
+        let template = self
+            .get_template_v17(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let analytics = self.get_template_v17_analytics(template_id).await?;
@@ -6193,12 +6394,16 @@ impl ScheduledTaskService {
         user_id: Uuid,
         task_name: Option<&str>,
     ) -> Result<ScheduledTask, sqlx::Error> {
-        let template = self.get_template_v17(template_id).await?
+        let template = self
+            .get_template_v17(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let name = task_name.unwrap_or(&template.name);
 
-        let cron_expression = template.config.get("cron_expression")
+        let cron_expression = template
+            .config
+            .get("cron_expression")
             .and_then(|v| v.as_str())
             .unwrap_or("0 * * * *")
             .to_string();
@@ -6242,7 +6447,10 @@ impl ScheduledTaskService {
         Ok(row.into())
     }
 
-    pub async fn get_template_v18(&self, id: Uuid) -> Result<Option<ScheduledTaskTemplateV18>, sqlx::Error> {
+    pub async fn get_template_v18(
+        &self,
+        id: Uuid,
+    ) -> Result<Option<ScheduledTaskTemplateV18>, sqlx::Error> {
         let row = sqlx::query_as::<_, ScheduledTaskTemplateV18Row>(
             r#"SELECT id, name, description, task_type, config, is_public, author_id, usage_count, rating, created_at
              FROM scheduled_task_templates_v18 WHERE id = $1"#,
@@ -6265,7 +6473,9 @@ impl ScheduledTaskService {
         Ok(rows.into_iter().map(|r| r.into()).collect())
     }
 
-    pub async fn list_public_templates_v18(&self) -> Result<Vec<ScheduledTaskTemplateV18>, sqlx::Error> {
+    pub async fn list_public_templates_v18(
+        &self,
+    ) -> Result<Vec<ScheduledTaskTemplateV18>, sqlx::Error> {
         let rows = sqlx::query_as::<_, ScheduledTaskTemplateV18Row>(
             r#"SELECT id, name, description, task_type, config, is_public, author_id, usage_count, rating, created_at
              FROM scheduled_task_templates_v18 WHERE is_public = true ORDER BY rating DESC, usage_count DESC"#,
@@ -6333,10 +6543,12 @@ impl ScheduledTaskService {
         template_id: Uuid,
         _user_id: Uuid,
     ) -> Result<(), sqlx::Error> {
-        sqlx::query("UPDATE scheduled_task_templates_v18 SET usage_count = usage_count + 1 WHERE id = $1")
-            .bind(template_id)
-            .execute(&self.pool)
-            .await?;
+        sqlx::query(
+            "UPDATE scheduled_task_templates_v18 SET usage_count = usage_count + 1 WHERE id = $1",
+        )
+        .bind(template_id)
+        .execute(&self.pool)
+        .await?;
 
         Ok(())
     }
@@ -6370,7 +6582,9 @@ impl ScheduledTaskService {
         &self,
         template_id: Uuid,
     ) -> Result<Vec<TaskTemplateRecommendation>, sqlx::Error> {
-        let template = self.get_template_v18(template_id).await?
+        let template = self
+            .get_template_v18(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let analytics = self.get_template_v18_analytics(template_id).await?;
@@ -6450,12 +6664,16 @@ impl ScheduledTaskService {
         user_id: Uuid,
         task_name: Option<&str>,
     ) -> Result<ScheduledTask, sqlx::Error> {
-        let template = self.get_template_v18(template_id).await?
+        let template = self
+            .get_template_v18(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let name = task_name.unwrap_or(&template.name);
 
-        let cron_expression = template.config.get("cron_expression")
+        let cron_expression = template
+            .config
+            .get("cron_expression")
             .and_then(|v| v.as_str())
             .unwrap_or("0 * * * *")
             .to_string();
@@ -6499,7 +6717,10 @@ impl ScheduledTaskService {
         Ok(row.into())
     }
 
-    pub async fn get_template_v19(&self, id: Uuid) -> Result<Option<ScheduledTaskTemplateV19>, sqlx::Error> {
+    pub async fn get_template_v19(
+        &self,
+        id: Uuid,
+    ) -> Result<Option<ScheduledTaskTemplateV19>, sqlx::Error> {
         let row = sqlx::query_as::<_, ScheduledTaskTemplateV19Row>(
             r#"SELECT id, name, description, task_type, config, is_public, author_id, usage_count, rating, created_at
              FROM scheduled_task_templates_v19 WHERE id = $1"#,
@@ -6522,7 +6743,9 @@ impl ScheduledTaskService {
         Ok(rows.into_iter().map(|r| r.into()).collect())
     }
 
-    pub async fn list_public_templates_v19(&self) -> Result<Vec<ScheduledTaskTemplateV19>, sqlx::Error> {
+    pub async fn list_public_templates_v19(
+        &self,
+    ) -> Result<Vec<ScheduledTaskTemplateV19>, sqlx::Error> {
         let rows = sqlx::query_as::<_, ScheduledTaskTemplateV19Row>(
             r#"SELECT id, name, description, task_type, config, is_public, author_id, usage_count, rating, created_at
              FROM scheduled_task_templates_v19 WHERE is_public = true ORDER BY rating DESC, usage_count DESC"#,
@@ -6590,10 +6813,12 @@ impl ScheduledTaskService {
         template_id: Uuid,
         _user_id: Uuid,
     ) -> Result<(), sqlx::Error> {
-        sqlx::query("UPDATE scheduled_task_templates_v19 SET usage_count = usage_count + 1 WHERE id = $1")
-            .bind(template_id)
-            .execute(&self.pool)
-            .await?;
+        sqlx::query(
+            "UPDATE scheduled_task_templates_v19 SET usage_count = usage_count + 1 WHERE id = $1",
+        )
+        .bind(template_id)
+        .execute(&self.pool)
+        .await?;
 
         Ok(())
     }
@@ -6627,7 +6852,9 @@ impl ScheduledTaskService {
         &self,
         template_id: Uuid,
     ) -> Result<Vec<TaskTemplateRecommendation>, sqlx::Error> {
-        let template = self.get_template_v19(template_id).await?
+        let template = self
+            .get_template_v19(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let analytics = self.get_template_v19_analytics(template_id).await?;
@@ -6707,12 +6934,16 @@ impl ScheduledTaskService {
         user_id: Uuid,
         task_name: Option<&str>,
     ) -> Result<ScheduledTask, sqlx::Error> {
-        let template = self.get_template_v19(template_id).await?
+        let template = self
+            .get_template_v19(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let name = task_name.unwrap_or(&template.name);
 
-        let cron_expression = template.config.get("cron_expression")
+        let cron_expression = template
+            .config
+            .get("cron_expression")
             .and_then(|v| v.as_str())
             .unwrap_or("0 * * * *")
             .to_string();
@@ -6760,10 +6991,7 @@ impl ScheduledTaskService {
         Ok(row)
     }
 
-    async fn recalculate_task_template_rating(
-        &self,
-        template_id: Uuid,
-    ) -> Result<(), sqlx::Error> {
+    async fn recalculate_task_template_rating(&self, template_id: Uuid) -> Result<(), sqlx::Error> {
         #[derive(sqlx::FromRow)]
         struct RatingAvg {
             avg_rating: Option<f64>,
@@ -6891,10 +7119,11 @@ impl ScheduledTaskService {
     }
 
     pub async fn delete_task_category(&self, id: Uuid) -> Result<bool, sqlx::Error> {
-        let result = sqlx::query("DELETE FROM scheduled_task_template_categories_v20 WHERE id = $1")
-            .bind(id)
-            .execute(&self.pool)
-            .await?;
+        let result =
+            sqlx::query("DELETE FROM scheduled_task_template_categories_v20 WHERE id = $1")
+                .bind(id)
+                .execute(&self.pool)
+                .await?;
 
         Ok(result.rows_affected() > 0)
     }
@@ -6922,7 +7151,9 @@ impl ScheduledTaskService {
         &self,
         template_id: Uuid,
     ) -> Result<Vec<TaskTemplateRecommendation>, sqlx::Error> {
-        let template = self.get_template_v19(template_id).await?
+        let template = self
+            .get_template_v19(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let mut recommendations = Vec::new();
@@ -7193,12 +7424,17 @@ impl ScheduledTaskService {
 
         let avg_duration_hours = analytics.average_execution_time_ms / 3600000.0;
         let executions_per_month = analytics.total_runs as f64 * 30.0; // assume daily
-        let cpu_cost = avg_cpu / 100.0 * avg_duration_hours * executions_per_month * cost_per_cpu_hour;
-        let memory_cost = (avg_memory as f64 / 1_073_741_824.0) * avg_duration_hours * executions_per_month * cost_per_gb_hour;
+        let cpu_cost =
+            avg_cpu / 100.0 * avg_duration_hours * executions_per_month * cost_per_cpu_hour;
+        let memory_cost = (avg_memory as f64 / 1_073_741_824.0)
+            * avg_duration_hours
+            * executions_per_month
+            * cost_per_gb_hour;
         let estimated_monthly_cost_usd = cpu_cost + memory_cost;
 
         let recommendation = if estimated_monthly_cost_usd > 10.0 {
-            "High monthly cost. Consider reducing execution frequency or optimizing resource usage.".to_string()
+            "High monthly cost. Consider reducing execution frequency or optimizing resource usage."
+                .to_string()
         } else if avg_cpu > 80.0 {
             "High CPU usage detected. Consider parallelizing or optimizing task logic.".to_string()
         } else if avg_memory > 1_073_741_824 {

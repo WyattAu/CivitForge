@@ -3,7 +3,6 @@ use serde::{Deserialize, Serialize};
 use tokenkit::service::{JwtAlgorithm, JwtConfig, JwtService as TokenKitService};
 use tracing::info;
 
-
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Claims {
     pub sub: String,
@@ -69,9 +68,10 @@ impl JwtService {
             iat: now,
             exp: now + (self.expiry_hours * 3600),
         };
-        let token = self.inner.encode(&claims).map_err(|e| {
-            AuthError::Internal(format!("Failed to encode JWT: {e}"))
-        })?;
+        let token = self
+            .inner
+            .encode(&claims)
+            .map_err(|e| AuthError::Internal(format!("Failed to encode JWT: {e}")))?;
         info!(user = %username, "generated JWT token");
         Ok(token)
     }

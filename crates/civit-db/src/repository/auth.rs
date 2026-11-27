@@ -210,6 +210,4 @@ impl super::DbRepository {
         .map_err(|e| DbError::Database(format!("query_audit_events: {e}")))?;
         Ok(rows)
     }
-
-
 }

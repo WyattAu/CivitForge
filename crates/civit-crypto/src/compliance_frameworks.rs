@@ -404,8 +404,7 @@ mod tests {
     fn test_compute_compliance_scoring() {
         let mut manager = ComplianceManagerV3::new();
         manager.add_framework(sample_framework("f1", "ISO27001", "2.0"));
-        let scoring =
-            manager.compute_compliance_scoring(&["ISO27001-1".to_string()], &[]);
+        let scoring = manager.compute_compliance_scoring(&["ISO27001-1".to_string()], &[]);
         assert_eq!(scoring.total_requirements, 2);
         assert_eq!(scoring.met_requirements, 1);
         assert_eq!(scoring.partial_requirements, 0);

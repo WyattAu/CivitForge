@@ -1,9 +1,9 @@
 #![forbid(unsafe_code)]
 
-use leptos::prelude::*;
 use crate::api::client::ApiClient;
 use crate::components::{Badge, BadgeColor, Button, ButtonVariant, Card, ErrorBanner, Spinner};
 use crate::state::auth::use_auth;
+use leptos::prelude::*;
 
 #[derive(Debug, Clone, serde::Deserialize)]
 struct AdminFeatureFlag {

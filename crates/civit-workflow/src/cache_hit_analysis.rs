@@ -219,10 +219,7 @@ impl CacheHitAnalysisService {
         Ok(row.into())
     }
 
-    pub async fn get_analysis(
-        &self,
-        cache_id: Uuid,
-    ) -> Result<Vec<CacheHitAnalysis>, sqlx::Error> {
+    pub async fn get_analysis(&self, cache_id: Uuid) -> Result<Vec<CacheHitAnalysis>, sqlx::Error> {
         let rows = sqlx::query_as::<_, AnalysisRow>(
             "SELECT id, cache_id, period_start, hit_count, miss_count, avg_hit_size_bytes, total_size_bytes, created_at
              FROM cache_hit_analysis_v17

@@ -451,10 +451,7 @@ impl ReshardManager {
     }
 
     /// Start a new resharding operation.
-    pub fn start_operation(
-        &mut self,
-        operation: ReshardOperation,
-    ) -> Result<(), ShardConfigError> {
+    pub fn start_operation(&mut self, operation: ReshardOperation) -> Result<(), ShardConfigError> {
         if self.active_operation.is_some() {
             return Err(ShardConfigError::ReshardInProgress);
         }

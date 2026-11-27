@@ -208,13 +208,11 @@ impl super::DbRepository {
     }
 
     pub async fn increment_template_usage(&self, id: Uuid) -> Result<()> {
-        sqlx::query(
-            "UPDATE pipeline_templates SET usage_count = usage_count + 1 WHERE id = $1",
-        )
-        .bind(id)
-        .execute(&self.pool)
-        .await
-        .map_err(|e| DbError::Database(format!("increment_template_usage: {e}")))?;
+        sqlx::query("UPDATE pipeline_templates SET usage_count = usage_count + 1 WHERE id = $1")
+            .bind(id)
+            .execute(&self.pool)
+            .await
+            .map_err(|e| DbError::Database(format!("increment_template_usage: {e}")))?;
         Ok(())
     }
 
@@ -227,8 +225,15 @@ impl super::DbRepository {
         is_public: bool,
         author_id: Option<Uuid>,
     ) -> Result<PipelineTemplate> {
-        self.create_pipeline_template(name, description, yaml_content, category, is_public, author_id)
-            .await
+        self.create_pipeline_template(
+            name,
+            description,
+            yaml_content,
+            category,
+            is_public,
+            author_id,
+        )
+        .await
     }
 
     // --- Pipeline Analytics ---
@@ -285,10 +290,7 @@ impl super::DbRepository {
         Ok(rows)
     }
 
-    pub async fn get_pipeline_run_statistics(
-        &self,
-        repo_id: Uuid,
-    ) -> Result<(i64, i64, i64, f64)> {
+    pub async fn get_pipeline_run_statistics(&self, repo_id: Uuid) -> Result<(i64, i64, i64, f64)> {
         let row: (i64, i64, i64, Option<f64>) = sqlx::query_as(
             r#"SELECT
                    COUNT(*) as total_runs,
@@ -306,10 +308,7 @@ impl super::DbRepository {
         Ok((row.0, row.1, row.2, row.3.unwrap_or(0.0)))
     }
 
-    pub async fn get_pipeline_success_failure_rates(
-        &self,
-        repo_id: Uuid,
-    ) -> Result<(f64, f64)> {
+    pub async fn get_pipeline_success_failure_rates(&self, repo_id: Uuid) -> Result<(f64, f64)> {
         let row: (Option<f64>, Option<f64>) = sqlx::query_as(
             r#"SELECT
                    (COUNT(*) FILTER (WHERE status = 'success')::FLOAT / NULLIF(COUNT(*), 0) * 100) as success_rate,
@@ -370,10 +369,7 @@ impl super::DbRepository {
         Ok(row)
     }
 
-    pub async fn get_multi_project_pipeline(
-        &self,
-        id: Uuid,
-    ) -> Result<MultiProjectPipeline> {
+    pub async fn get_multi_project_pipeline(&self, id: Uuid) -> Result<MultiProjectPipeline> {
         sqlx::query_as::<_, MultiProjectPipeline>(
             "SELECT * FROM multi_project_pipelines WHERE id = $1",
         )
@@ -500,6 +496,4 @@ impl super::DbRepository {
         .map_err(|e| DbError::Database(format!("list_multi_project_pipeline_runs: {e}")))?;
         Ok(rows)
     }
-
-
 }

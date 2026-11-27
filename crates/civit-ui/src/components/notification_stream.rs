@@ -102,10 +102,8 @@ pub fn NotificationBell() -> impl IntoView {
                     "message",
                     on_message.as_ref().unchecked_ref(),
                 );
-                let _ = event_source.add_event_listener_with_callback(
-                    "error",
-                    on_error.as_ref().unchecked_ref(),
-                );
+                let _ = event_source
+                    .add_event_listener_with_callback("error", on_error.as_ref().unchecked_ref());
 
                 let _ = on_message.into_js_value();
                 let _ = on_error.into_js_value();

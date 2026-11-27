@@ -19,11 +19,14 @@ fn test_automated_check_new() {
 fn test_automated_check_with_config() {
     let mut config = HashMap::new();
     config.insert("url".into(), serde_json::json!("https://example.com"));
-    let check = AutomatedCheckV24::new("req-2".into(), ComplianceCheckTypeV23::Manual)
-        .with_config(config);
+    let check =
+        AutomatedCheckV24::new("req-2".into(), ComplianceCheckTypeV23::Manual).with_config(config);
 
     assert_eq!(check.check_config.len(), 1);
-    assert_eq!(check.check_config.get("url").unwrap(), &serde_json::json!("https://example.com"));
+    assert_eq!(
+        check.check_config.get("url").unwrap(),
+        &serde_json::json!("https://example.com")
+    );
 }
 
 #[test]
@@ -102,8 +105,8 @@ fn test_check_result_new() {
 fn test_check_result_with_details() {
     let mut details = HashMap::new();
     details.insert("output".into(), serde_json::json!("ok"));
-    let result = CheckResultV24::new("c1".into(), CheckResultStatusV24::Failed)
-        .with_details(details);
+    let result =
+        CheckResultV24::new("c1".into(), CheckResultStatusV24::Failed).with_details(details);
 
     assert!(!result.is_passing());
     assert_eq!(result.details.len(), 1);
@@ -239,8 +242,14 @@ fn test_gap_type_display_names() {
     assert_eq!(GapTypeV24::MissingCheck.display_name(), "missing_check");
     assert_eq!(GapTypeV24::CheckFailing.display_name(), "check_failing");
     assert_eq!(GapTypeV24::NoEvidence.display_name(), "no_evidence");
-    assert_eq!(GapTypeV24::InsufficientEvidence.display_name(), "insufficient_evidence");
-    assert_eq!(GapTypeV24::ExpiredEvidence.display_name(), "expired_evidence");
+    assert_eq!(
+        GapTypeV24::InsufficientEvidence.display_name(),
+        "insufficient_evidence"
+    );
+    assert_eq!(
+        GapTypeV24::ExpiredEvidence.display_name(),
+        "expired_evidence"
+    );
 }
 
 // --- ComplianceGapAnalysisV24 ---
@@ -267,7 +276,12 @@ fn test_gap_analysis_add_gap() {
     assert!(analysis.has_critical_gaps());
     assert_eq!(analysis.total_gaps, 1);
     assert_eq!(analysis.critical_gaps, 1);
-    assert_eq!(analysis.gaps_by_severity(RequirementSeverityV22::Critical).len(), 1);
+    assert_eq!(
+        analysis
+            .gaps_by_severity(RequirementSeverityV22::Critical)
+            .len(),
+        1
+    );
 }
 
 #[test]
@@ -370,8 +384,14 @@ fn test_check_result_history_empty() {
 #[test]
 fn test_check_result_history_record() {
     let mut history = CheckResultHistoryV24::new();
-    history.record(CheckResultV24::new("c1".into(), CheckResultStatusV24::Passed));
-    history.record(CheckResultV24::new("c1".into(), CheckResultStatusV24::Failed));
+    history.record(CheckResultV24::new(
+        "c1".into(),
+        CheckResultStatusV24::Passed,
+    ));
+    history.record(CheckResultV24::new(
+        "c1".into(),
+        CheckResultStatusV24::Failed,
+    ));
 
     assert_eq!(history.total_results(), 2);
     assert_eq!(history.get_results_for_check("c1").len(), 2);
@@ -381,8 +401,14 @@ fn test_check_result_history_record() {
 #[test]
 fn test_check_result_history_latest_result() {
     let mut history = CheckResultHistoryV24::new();
-    history.record(CheckResultV24::new("c1".into(), CheckResultStatusV24::Failed));
-    history.record(CheckResultV24::new("c1".into(), CheckResultStatusV24::Passed));
+    history.record(CheckResultV24::new(
+        "c1".into(),
+        CheckResultStatusV24::Failed,
+    ));
+    history.record(CheckResultV24::new(
+        "c1".into(),
+        CheckResultStatusV24::Passed,
+    ));
 
     let latest = history.latest_result_for_check("c1");
     assert!(latest.is_some());
@@ -416,9 +442,10 @@ fn test_scoring_engine_calculate_and_query() {
 #[test]
 fn test_scoring_engine_non_compliant() {
     let mut engine = ComplianceScoringEngineV24::new();
-    let results = vec![
-        CheckResultV24::new("c1".into(), CheckResultStatusV24::Failed),
-    ];
+    let results = vec![CheckResultV24::new(
+        "c1".into(),
+        CheckResultStatusV24::Failed,
+    )];
     engine.calculate_score("soc2", &results);
     assert!(engine.compliant_frameworks().is_empty());
 }
@@ -450,7 +477,12 @@ fn test_gap_analysis_engine_run_analysis() {
     // req-2 has no evidence → gap
     assert!(analysis.gaps.iter().any(|g| g.requirement_id == "req-2"));
     // Both checks are pending → gaps
-    assert!(analysis.gaps.iter().any(|g| g.gap_type == GapTypeV24::MissingCheck));
+    assert!(
+        analysis
+            .gaps
+            .iter()
+            .any(|g| g.gap_type == GapTypeV24::MissingCheck)
+    );
 
     assert!(engine.latest_analysis("soc2").is_some());
 }
@@ -462,7 +494,12 @@ fn test_gap_analysis_engine_failing_check() {
     check.record_result(CheckResultStatusV24::Failed);
 
     let analysis = engine.run_analysis("fw", &[check], &[]);
-    assert!(analysis.gaps.iter().any(|g| g.gap_type == GapTypeV24::CheckFailing));
+    assert!(
+        analysis
+            .gaps
+            .iter()
+            .any(|g| g.gap_type == GapTypeV24::CheckFailing)
+    );
 }
 
 #[test]

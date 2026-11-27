@@ -186,13 +186,11 @@ pub async fn get_webhook(
     pool: &sqlx::PgPool,
     webhook_id: Uuid,
 ) -> std::result::Result<Option<EnvironmentWebhookResponse>, sqlx::Error> {
-    sqlx::query_as::<_, EnvironmentWebhookRow>(
-        "SELECT * FROM environment_webhooks WHERE id = $1",
-    )
-    .bind(webhook_id)
-    .fetch_optional(pool)
-    .await
-    .map(|r| r.map(|r| r.into()))
+    sqlx::query_as::<_, EnvironmentWebhookRow>("SELECT * FROM environment_webhooks WHERE id = $1")
+        .bind(webhook_id)
+        .fetch_optional(pool)
+        .await
+        .map(|r| r.map(|r| r.into()))
 }
 
 /// Update a webhook.

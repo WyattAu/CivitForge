@@ -436,10 +436,7 @@ impl SecurityPolicyEvaluator {
                 rule: "max_high".into(),
                 expected: max,
                 actual: summary.high,
-                message: format!(
-                    "High findings {} exceeds limit {}",
-                    summary.high, max
-                ),
+                message: format!("High findings {} exceeds limit {}", summary.high, max),
             });
         }
 
@@ -450,10 +447,7 @@ impl SecurityPolicyEvaluator {
                 rule: "max_medium".into(),
                 expected: max,
                 actual: summary.medium,
-                message: format!(
-                    "Medium findings {} exceeds limit {}",
-                    summary.medium, max
-                ),
+                message: format!("Medium findings {} exceeds limit {}", summary.medium, max),
             });
         }
 
@@ -464,10 +458,7 @@ impl SecurityPolicyEvaluator {
                 rule: "max_low".into(),
                 expected: max,
                 actual: summary.low,
-                message: format!(
-                    "Low findings {} exceeds limit {}",
-                    summary.low, max
-                ),
+                message: format!("Low findings {} exceeds limit {}", summary.low, max),
             });
         }
 
@@ -545,15 +536,24 @@ impl ScanRuleManager {
     }
 
     pub fn list_rules_by_type(&self, rule_type: RuleType) -> Vec<&SecurityScanRule> {
-        self.rules.iter().filter(|r| r.rule_type == rule_type).collect()
+        self.rules
+            .iter()
+            .filter(|r| r.rule_type == rule_type)
+            .collect()
     }
 
     pub fn list_rules_by_severity(&self, severity: RuleSeverity) -> Vec<&SecurityScanRule> {
-        self.rules.iter().filter(|r| r.severity == severity).collect()
+        self.rules
+            .iter()
+            .filter(|r| r.severity == severity)
+            .collect()
     }
 
     pub fn list_auto_fix_rules(&self) -> Vec<&SecurityScanRule> {
-        self.rules.iter().filter(|r| r.auto_fix && r.enabled).collect()
+        self.rules
+            .iter()
+            .filter(|r| r.auto_fix && r.enabled)
+            .collect()
     }
 
     pub fn list_rules_with_compliance(&self) -> Vec<&SecurityScanRule> {
@@ -621,15 +621,11 @@ impl ScanRuleManager {
 
         for (idx, line) in input.lines().enumerate() {
             let matched = match rule.rule_type {
-                RuleType::Regex => {
-                    regex::Regex::new(&rule.pattern)
-                        .map(|re| re.is_match(line))
-                        .unwrap_or(false)
-                }
+                RuleType::Regex => regex::Regex::new(&rule.pattern)
+                    .map(|re| re.is_match(line))
+                    .unwrap_or(false),
                 RuleType::Keyword => line.contains(&rule.pattern),
-                RuleType::Pattern => {
-                    line.to_lowercase().contains(&rule.pattern.to_lowercase())
-                }
+                RuleType::Pattern => line.to_lowercase().contains(&rule.pattern.to_lowercase()),
                 RuleType::Ast | RuleType::Custom | RuleType::Composite => false,
             };
             if matched {
@@ -670,9 +666,10 @@ impl ScanRuleManager {
         }
 
         if let Some(ref test) = fix.test_result
-            && !test.passed {
-                return Err("Fix failed testing".into());
-            }
+            && !test.passed
+        {
+            return Err("Fix failed testing".into());
+        }
 
         fix.applied = true;
         fix.applied_at = Some(Utc::now());
@@ -738,7 +735,11 @@ impl ScanRuleManager {
     pub fn compute_fix_analytics(&self) -> FixAnalytics {
         let total = self.fixes.len() as u64;
         let applied = self.fixes.iter().filter(|f| f.applied).count() as u64;
-        let tested = self.fixes.iter().filter(|f| f.test_result.is_some()).count() as u64;
+        let tested = self
+            .fixes
+            .iter()
+            .filter(|f| f.test_result.is_some())
+            .count() as u64;
         let test_passed = self
             .fixes
             .iter()
@@ -764,7 +765,9 @@ impl ScanRuleManager {
         let mut fixes_by_framework: HashMap<String, u64> = HashMap::new();
 
         for fix in &self.fixes {
-            *fixes_by_type.entry(format!("{:?}", fix.fix_type)).or_default() += 1;
+            *fixes_by_type
+                .entry(format!("{:?}", fix.fix_type))
+                .or_default() += 1;
         }
 
         let mut rules_with_compliance = 0u64;
@@ -1151,31 +1154,28 @@ impl DeduplicationEngine {
         file_path: String,
         line_number: Option<u32>,
     ) -> DeduplicationResult {
-        let entry =
-            SecurityScanDedupEntry::new(vulnerability_id, repo_id, file_path, line_number);
+        let entry = SecurityScanDedupEntry::new(vulnerability_id, repo_id, file_path, line_number);
         let hash = entry.dedup_hash.clone();
 
         if let Some(indices) = self.hash_index.get(&hash)
-            && let Some(&idx) = indices.first() {
-                let existing = &mut self.entries[idx];
-                existing.touch();
-                return DeduplicationResult {
-                    is_duplicate: true,
-                    entry_id: existing.id.clone(),
-                    first_seen: existing.first_seen_at,
-                    last_seen: existing.last_seen_at,
-                    occurrence_count: indices.len() as u32 + 1,
-                };
-            }
+            && let Some(&idx) = indices.first()
+        {
+            let existing = &mut self.entries[idx];
+            existing.touch();
+            return DeduplicationResult {
+                is_duplicate: true,
+                entry_id: existing.id.clone(),
+                first_seen: existing.first_seen_at,
+                last_seen: existing.last_seen_at,
+                occurrence_count: indices.len() as u32 + 1,
+            };
+        }
 
         let idx = self.entries.len();
         let entry_id = entry.id.clone();
         let first_seen = entry.first_seen_at;
         let last_seen = entry.last_seen_at;
-        self.hash_index
-            .entry(hash)
-            .or_default()
-            .push(idx);
+        self.hash_index.entry(hash).or_default().push(idx);
         self.entries.push(entry);
 
         DeduplicationResult {
@@ -1229,11 +1229,7 @@ pub struct FalsePositiveRecord {
 }
 
 impl FalsePositiveRecord {
-    pub fn new(
-        vulnerability_id: String,
-        rule_id: String,
-        reason: String,
-    ) -> Self {
+    pub fn new(vulnerability_id: String, rule_id: String, reason: String) -> Self {
         Self {
             id: uuid::Uuid::new_v4().to_string(),
             vulnerability_id,
@@ -1367,8 +1363,7 @@ impl ScanSchedule {
 
     pub fn record_run(&mut self) {
         self.last_run = Some(Utc::now());
-        self.next_run =
-            Some(Utc::now() + chrono::Duration::minutes(self.interval_minutes as i64));
+        self.next_run = Some(Utc::now() + chrono::Duration::minutes(self.interval_minutes as i64));
     }
 
     pub fn is_due(&self) -> bool {
@@ -1594,11 +1589,7 @@ pub struct DependencyTreeNode {
 }
 
 impl DependencyTreeNode {
-    pub fn new(
-        repo_id: String,
-        package_name: String,
-        version: String,
-    ) -> Self {
+    pub fn new(repo_id: String, package_name: String, version: String) -> Self {
         Self {
             id: uuid::Uuid::new_v4().to_string(),
             repo_id,
@@ -1799,10 +1790,7 @@ impl ThreatIntelligenceStore {
             .or_default()
             .push(idx);
         for pkg in &threat.affected_packages {
-            self.by_package
-                .entry(pkg.clone())
-                .or_default()
-                .push(idx);
+            self.by_package.entry(pkg.clone()).or_default().push(idx);
         }
         self.threats.push(threat);
     }
@@ -1822,10 +1810,7 @@ impl ThreatIntelligenceStore {
     }
 
     pub fn critical_threats(&self) -> Vec<&ThreatIntelligence> {
-        self.threats
-            .iter()
-            .filter(|t| t.is_critical())
-            .collect()
+        self.threats.iter().filter(|t| t.is_critical()).collect()
     }
 
     pub fn total(&self) -> usize {
@@ -1880,7 +1865,9 @@ impl DependencyTreeAnalyzer {
     }
 
     pub fn find_package(&self, name: &str, repo_id: &str) -> Option<&DependencyTreeNode> {
-        self.nodes.iter().find(|n| n.package_name == name && n.repo_id == repo_id)
+        self.nodes
+            .iter()
+            .find(|n| n.package_name == name && n.repo_id == repo_id)
     }
 
     pub fn max_depth_for_repo(&self, repo_id: &str) -> u32 {
@@ -1921,20 +1908,14 @@ impl VulnerabilityCorrelationEngine {
         self.correlations.push(corr);
     }
 
-    pub fn get_correlations_for_threat(
-        &self,
-        threat_id: &str,
-    ) -> Vec<&VulnerabilityCorrelation> {
+    pub fn get_correlations_for_threat(&self, threat_id: &str) -> Vec<&VulnerabilityCorrelation> {
         self.by_threat
             .get(threat_id)
             .map(|indices| indices.iter().map(|&idx| &self.correlations[idx]).collect())
             .unwrap_or_default()
     }
 
-    pub fn get_correlations_for_dependency(
-        &self,
-        dep_id: &str,
-    ) -> Vec<&VulnerabilityCorrelation> {
+    pub fn get_correlations_for_dependency(&self, dep_id: &str) -> Vec<&VulnerabilityCorrelation> {
         self.by_dependency
             .get(dep_id)
             .map(|indices| indices.iter().map(|&idx| &self.correlations[idx]).collect())
@@ -1987,7 +1968,11 @@ impl RiskScoringEngine {
             .values()
             .filter(|s| s.repo_id == repo_id)
             .collect();
-        scores.sort_by(|a, b| b.overall_score.partial_cmp(&a.overall_score).expect("operation should succeed"));
+        scores.sort_by(|a, b| {
+            b.overall_score
+                .partial_cmp(&a.overall_score)
+                .expect("operation should succeed")
+        });
         scores
     }
 
@@ -2070,10 +2055,7 @@ mod tests {
 
     #[test]
     fn test_scan_type_serialization() {
-        assert_eq!(
-            serde_json::to_string(&ScanType::Sast).unwrap(),
-            "\"sast\""
-        );
+        assert_eq!(serde_json::to_string(&ScanType::Sast).unwrap(), "\"sast\"");
     }
 
     #[test]
@@ -2151,16 +2133,16 @@ mod tests {
     #[test]
     fn test_rule_versioning() {
         let mut manager = ScanRuleManager::new();
-        let rule = SecurityScanRule::new(
-            "Rule1".into(),
-            "Desc".into(),
-            RuleType::Regex,
-            "v1".into(),
-        );
+        let rule =
+            SecurityScanRule::new("Rule1".into(), "Desc".into(), RuleType::Regex, "v1".into());
         let id = rule.id.clone();
         manager.add_rule(rule);
-        manager.update_rule_pattern(&id, "v2".into(), None, None, false).unwrap();
-        manager.update_rule_pattern(&id, "v3".into(), None, None, true).unwrap();
+        manager
+            .update_rule_pattern(&id, "v2".into(), None, None, false)
+            .unwrap();
+        manager
+            .update_rule_pattern(&id, "v3".into(), None, None, true)
+            .unwrap();
         let versions = manager.get_rule_versions(&id).unwrap();
         assert_eq!(versions.len(), 3);
         assert_eq!(versions[2].version, 3);
@@ -2280,12 +2262,10 @@ mod tests {
     #[test]
     fn test_threat_intelligence_store() {
         let mut store = ThreatIntelligenceStore::new();
-        store.add_threat(ThreatIntelligence::new(
-            "CVE-1".into(),
-            ThreatSeverity::Critical,
-            "Desc".into(),
-        )
-        .with_packages(vec!["libc".into()]));
+        store.add_threat(
+            ThreatIntelligence::new("CVE-1".into(), ThreatSeverity::Critical, "Desc".into())
+                .with_packages(vec!["libc".into()]),
+        );
         assert_eq!(store.total(), 1);
         assert_eq!(store.get_for_package("libc").len(), 1);
         assert_eq!(store.critical_threats().len(), 1);
@@ -2294,7 +2274,11 @@ mod tests {
     #[test]
     fn test_dependency_tree_analyzer() {
         let mut analyzer = DependencyTreeAnalyzer::new();
-        analyzer.add_node(DependencyTreeNode::new("repo-1".into(), "root".into(), "1.0".into()));
+        analyzer.add_node(DependencyTreeNode::new(
+            "repo-1".into(),
+            "root".into(),
+            "1.0".into(),
+        ));
         analyzer.add_node(
             DependencyTreeNode::new("repo-1".into(), "child".into(), "2.0".into())
                 .with_parent("root".into(), DependencyType::Direct)

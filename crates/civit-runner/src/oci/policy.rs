@@ -64,10 +64,7 @@ impl RepositoryPolicy {
     }
 
     /// Determine which tags should be garbage collected based on retention.
-    pub fn tags_for_gc(
-        &self,
-        tags: &[TagWithAge],
-    ) -> Vec<String> {
+    pub fn tags_for_gc(&self, tags: &[TagWithAge]) -> Vec<String> {
         let cutoff = chrono::Utc::now() - chrono::Duration::days(self.retention_days as i64);
         tags.iter()
             .filter(|t| t.created_at < cutoff && !t.immutable)
@@ -111,8 +108,7 @@ impl PolicyManager {
 
     /// Set or update a policy for a repository.
     pub fn set_policy(&self, policy: RepositoryPolicy) {
-        self.policies
-            .insert(policy.repo_id.clone(), policy);
+        self.policies.insert(policy.repo_id.clone(), policy);
     }
 
     /// Get the policy for a repository, returning default if none set.
@@ -265,7 +261,10 @@ mod tests {
             mgr.check_tag("r1", 5, true),
             TagDecision::Denied { .. }
         ));
-        assert!(matches!(mgr.check_tag("r1", 5, false), TagDecision::Allowed));
+        assert!(matches!(
+            mgr.check_tag("r1", 5, false),
+            TagDecision::Allowed
+        ));
     }
 
     #[test]

@@ -75,8 +75,8 @@ pub const M_069_NPM_PACKAGES_UP: &str = include_str!("069_add_npm_packages.sql")
 pub const M_070_MAVEN_PACKAGES_UP: &str = include_str!("070_add_maven_packages.sql");
 pub const M_071_PAGES_SITES_UP: &str = include_str!("071_add_pages_sites.sql");
 pub const M_072_DISCUSSION_LABELS_REACTIONS_UP: &str =
-    include_str!("072_add_discussion_labels_reactions.sql");
-pub const M_071_SEARCH_HISTORY_UP: &str = include_str!("071_add_search_history.sql");
+    include_str!("643_add_discussion_labels_reactions.sql");
+pub const M_071_SEARCH_HISTORY_UP: &str = include_str!("642_add_search_history.sql");
 pub const M_071_SEARCH_HISTORY_DOWN: &str = "DROP TABLE IF EXISTS search_history;";
 pub const M_072_CODE_SUGGESTIONS_UP: &str = include_str!("072_add_code_suggestions.sql");
 pub const M_072_CODE_SUGGESTIONS_DOWN: &str = "DROP TABLE IF EXISTS code_suggestions;";

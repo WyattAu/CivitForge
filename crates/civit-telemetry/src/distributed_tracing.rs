@@ -1,10 +1,10 @@
 #![forbid(unsafe_code)]
 
 use chrono::{DateTime, Utc};
+use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
-use parking_lot::Mutex;
 
 /// A recorded distributed trace span stored in memory and exported to the database.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -108,11 +108,7 @@ pub fn parse_traceparent(header: &str) -> Option<(String, String, u8)> {
     let parts: Vec<&str> = header.split('-').collect();
     if parts.len() >= 4 && parts[0] == "00" {
         let trace_flags = u8::from_str_radix(parts[3], 16).ok()?;
-        Some((
-            parts[1].to_string(),
-            parts[2].to_string(),
-            trace_flags,
-        ))
+        Some((parts[1].to_string(), parts[2].to_string(), trace_flags))
     } else {
         None
     }
@@ -169,11 +165,7 @@ impl DistributedTracer {
     }
 
     /// Start a child span from a parent span's trace context.
-    pub fn start_child_span(
-        &self,
-        parent: &TraceSpan,
-        operation_name: &str,
-    ) -> TraceSpan {
+    pub fn start_child_span(&self, parent: &TraceSpan, operation_name: &str) -> TraceSpan {
         let span_id = generate_span_id();
         TraceSpan {
             trace_id: parent.trace_id.clone(),

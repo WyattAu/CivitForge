@@ -367,10 +367,7 @@ impl ReplicationLagMonitor {
 
     /// Record a lag measurement for a replica.
     pub fn record_lag(&mut self, replica_id: &str, lag: Duration) {
-        let measurements = self
-            .measurements
-            .entry(replica_id.to_string())
-            .or_default();
+        let measurements = self.measurements.entry(replica_id.to_string()).or_default();
 
         measurements.push(LagMeasurement {
             timestamp: Utc::now(),
@@ -660,14 +657,8 @@ mod tests {
         monitor.record_lag("r0", Duration::from_secs(3));
 
         assert_eq!(monitor.current_lag("r0"), Some(Duration::from_secs(3)));
-        assert_eq!(
-            monitor.avg_lag("r0", 3),
-            Some(Duration::from_secs(2))
-        );
-        assert_eq!(
-            monitor.max_lag("r0", 3),
-            Some(Duration::from_secs(3))
-        );
+        assert_eq!(monitor.avg_lag("r0", 3), Some(Duration::from_secs(2)));
+        assert_eq!(monitor.max_lag("r0", 3), Some(Duration::from_secs(3)));
     }
 
     #[test]
@@ -756,33 +747,27 @@ mod tests {
         ];
 
         let mut health = HashMap::new();
-        health.insert(
-            "r0".to_string(),
-            {
-                let mut h = ReplicaHealth::new("r0");
-                h.replication_lag = Duration::from_secs(5);
-                h
-            },
-        );
-        health.insert(
-            "r1".to_string(),
-            {
-                let mut h = ReplicaHealth::new("r1");
-                h.replication_lag = Duration::from_secs(1);
-                h
-            },
-        );
-        health.insert(
-            "r2".to_string(),
-            {
-                let mut h = ReplicaHealth::new("r2");
-                h.is_healthy = false;
-                h
-            },
-        );
+        health.insert("r0".to_string(), {
+            let mut h = ReplicaHealth::new("r0");
+            h.replication_lag = Duration::from_secs(5);
+            h
+        });
+        health.insert("r1".to_string(), {
+            let mut h = ReplicaHealth::new("r1");
+            h.replication_lag = Duration::from_secs(1);
+            h
+        });
+        health.insert("r2".to_string(), {
+            let mut h = ReplicaHealth::new("r2");
+            h.is_healthy = false;
+            h
+        });
 
-        let candidate =
-            FailoverManager::select_promotion_candidate(&replicas, &health, Duration::from_secs(10));
+        let candidate = FailoverManager::select_promotion_candidate(
+            &replicas,
+            &health,
+            Duration::from_secs(10),
+        );
         assert_eq!(candidate.as_deref(), Some("r1"));
     }
 
@@ -796,16 +781,16 @@ mod tests {
             h
         });
 
-        let candidate =
-            FailoverManager::select_promotion_candidate(&replicas, &health, Duration::from_secs(10));
+        let candidate = FailoverManager::select_promotion_candidate(
+            &replicas,
+            &health,
+            Duration::from_secs(10),
+        );
         assert!(candidate.is_none());
     }
 
     #[test]
     fn test_read_routing_strategy_display() {
-        assert_eq!(
-            ReadRoutingStrategy::RoundRobin.to_string(),
-            "RoundRobin"
-        );
+        assert_eq!(ReadRoutingStrategy::RoundRobin.to_string(), "RoundRobin");
     }
 }

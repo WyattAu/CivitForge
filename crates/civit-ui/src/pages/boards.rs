@@ -10,8 +10,7 @@ use crate::api::types::{
     CreateColumnBody, MoveCardBody, UpdateBoardBody,
 };
 use crate::components::{
-    Avatar, Badge, BadgeColor, Button, ButtonVariant, Card, EmptyState, ErrorBanner, Modal,
-    Spinner,
+    Avatar, Badge, BadgeColor, Button, ButtonVariant, Card, EmptyState, ErrorBanner, Modal, Spinner,
 };
 use crate::state::auth::use_auth;
 use crate::utils::get_input_value;

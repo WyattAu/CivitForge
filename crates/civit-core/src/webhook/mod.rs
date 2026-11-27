@@ -1,6 +1,8 @@
 #![forbid(unsafe_code)]
 
 use chrono::{DateTime, Utc};
+pub mod ssrf;
+
 use hmac::{Hmac, Mac};
 use parking_lot::Mutex;
 use reqwest::Client;
@@ -40,6 +42,10 @@ pub struct WebhookEndpoint {
     pub events: Vec<WebhookEvent>,
     pub active: bool,
     pub created_at: DateTime<Utc>,
+    /// Deployment opt-in for internal (private-range) receivers
+    /// (REQ-CORE-001; metadata hosts are rejected regardless).
+    #[serde(default)]
+    pub allow_private: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -223,6 +229,19 @@ impl WebhookService {
 
         let body = serde_json::to_vec(&delivery.payload).unwrap_or_default();
 
+        // SSRF guard (REQ-CORE-001): reject reserved destinations before any
+        // request is issued. The allow_private flag is endpoint-scoped so
+        // internal receivers remain an explicit opt-in.
+        if let Err(e) = ssrf::validate_webhook_url(&endpoint.url, endpoint.allow_private) {
+            tracing::warn!(
+                delivery_id = %delivery_id,
+                url = %endpoint.url,
+                "webhook delivery blocked by SSRF guard: {e}"
+            );
+            self.mark_failed(delivery_id);
+            return true;
+        }
+
         let mut req = self
             .http_client
             .post(&endpoint.url)
@@ -273,6 +292,7 @@ mod tests {
             secret: None,
             events,
             active: true,
+            allow_private: false,
             created_at: Utc::now(),
         }
     }
@@ -412,6 +432,7 @@ mod tests {
             secret: Some("s3cret".to_string()),
             events: vec![WebhookEvent::Push],
             active: true,
+            allow_private: false,
             created_at: Utc::now(),
         };
         svc.register_endpoint(ep);

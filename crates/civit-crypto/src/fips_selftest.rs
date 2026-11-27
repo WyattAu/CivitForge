@@ -171,7 +171,8 @@ impl FipsSelfTest {
         let start = Instant::now();
         use ring::signature::{ECDSA_P256_SHA256_ASN1_SIGNING, EcdsaKeyPair};
         let rng = ring::rand::SystemRandom::new();
-        let key_pair = EcdsaKeyPair::generate_pkcs8(&ECDSA_P256_SHA256_ASN1_SIGNING, &rng).expect("keypair operation");
+        let key_pair = EcdsaKeyPair::generate_pkcs8(&ECDSA_P256_SHA256_ASN1_SIGNING, &rng)
+            .expect("keypair operation");
         let key_pair =
             EcdsaKeyPair::from_pkcs8(&ECDSA_P256_SHA256_ASN1_SIGNING, key_pair.as_ref(), &rng)
                 .expect("operation should succeed");

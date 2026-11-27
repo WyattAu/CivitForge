@@ -186,8 +186,8 @@ impl HealthWindow {
             return HealthWindowSnapshot::default();
         };
         let elapsed = self.origin.elapsed();
-        let current_epoch = (elapsed.as_secs_f64() / self.bucket_width.as_secs_f64().max(f64::MIN_POSITIVE))
-            as u64;
+        let current_epoch =
+            (elapsed.as_secs_f64() / self.bucket_width.as_secs_f64().max(f64::MIN_POSITIVE)) as u64;
         let bucket_count = guard.len() as u64;
         let mut total = 0u64;
         let mut errors = 0u64;

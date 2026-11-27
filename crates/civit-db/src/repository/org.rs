@@ -371,5 +371,4 @@ impl super::DbRepository {
             .map_err(|e| DbError::Database(format!("unban_user: {e}")))?;
         Ok(())
     }
-
 }

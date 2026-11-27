@@ -1,11 +1,11 @@
 #![forbid(unsafe_code)]
 
 use chrono::{DateTime, Utc};
+use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 use std::sync::Arc;
-use parking_lot::Mutex;
 
 // -- Core Audit Log Entry --
 
@@ -219,10 +219,7 @@ impl AuditHashChain {
         }
     }
 
-    pub fn get_entries_since(
-        &self,
-        since: DateTime<Utc>,
-    ) -> Vec<&AuditLogEntry> {
+    pub fn get_entries_since(&self, since: DateTime<Utc>) -> Vec<&AuditLogEntry> {
         self.entries
             .iter()
             .filter(|e| e.timestamp >= since)
@@ -298,11 +295,7 @@ impl GdprAuditTrail {
         self.data_breach_events.push(entry);
     }
 
-    pub fn who_accessed(
-        &self,
-        resource_id: &str,
-        since: DateTime<Utc>,
-    ) -> Vec<&AuditLogEntry> {
+    pub fn who_accessed(&self, resource_id: &str, since: DateTime<Utc>) -> Vec<&AuditLogEntry> {
         self.data_access_events
             .iter()
             .filter(|e| e.resource_id == resource_id && e.timestamp >= since)
@@ -448,21 +441,14 @@ impl HipaaAccessLog {
         self.minimum_necessary_violations.push(violation);
     }
 
-    pub fn phi_access_by_user(
-        &self,
-        user_id: &str,
-        since: DateTime<Utc>,
-    ) -> Vec<&AuditLogEntry> {
+    pub fn phi_access_by_user(&self, user_id: &str, since: DateTime<Utc>) -> Vec<&AuditLogEntry> {
         self.phi_access_events
             .iter()
             .filter(|e| e.actor_id == user_id && e.timestamp >= since)
             .collect()
     }
 
-    pub fn violations_since(
-        &self,
-        since: DateTime<Utc>,
-    ) -> Vec<&MinimumNecessaryViolation> {
+    pub fn violations_since(&self, since: DateTime<Utc>) -> Vec<&MinimumNecessaryViolation> {
         self.minimum_necessary_violations
             .iter()
             .filter(|v| v.detected_at >= since)
@@ -545,13 +531,11 @@ impl RetentionPolicy {
     }
 
     pub fn should_archive(&self, age_days: u32) -> bool {
-        self.archive_after_days
-            .is_some_and(|days| age_days >= days)
+        self.archive_after_days.is_some_and(|days| age_days >= days)
     }
 
     pub fn should_delete(&self, age_days: u32) -> bool {
-        self.delete_after_days
-            .is_some_and(|days| age_days >= days)
+        self.delete_after_days.is_some_and(|days| age_days >= days)
     }
 }
 
@@ -709,9 +693,7 @@ impl TamperEvidentAuditLog {
         let mut high_risk = 0u64;
 
         for entry in &entries {
-            *events_by_action
-                .entry(entry.action.clone())
-                .or_insert(0) += 1;
+            *events_by_action.entry(entry.action.clone()).or_insert(0) += 1;
             *events_by_classification
                 .entry(entry.data_classification.display_name().into())
                 .or_insert(0) += 1;
@@ -757,20 +739,14 @@ impl TamperEvidentAuditLog {
     ) -> Vec<ComplianceFinding> {
         let mut findings = Vec::new();
 
-        let missing_ip = entries
-            .iter()
-            .filter(|e| e.ip_address.is_none())
-            .count();
+        let missing_ip = entries.iter().filter(|e| e.ip_address.is_none()).count();
         if missing_ip > 0 {
             findings.push(ComplianceFinding {
                 id: uuid::Uuid::new_v4().to_string(),
                 category: "Audit Trail Completeness".into(),
                 severity: ViolationSeverity::Medium,
                 title: "Missing IP addresses in audit logs".into(),
-                description: format!(
-                    "{} events are missing IP address information",
-                    missing_ip
-                ),
+                description: format!("{} events are missing IP address information", missing_ip),
                 affected_events: missing_ip as u64,
                 recommendation: "Ensure IP addresses are captured for all audit events".into(),
             });
@@ -867,7 +843,14 @@ mod tests {
     use super::*;
 
     fn make_entry(actor: &str, action: &str) -> AuditLogEntry {
-        AuditLogEntry::new(actor, &format!("{}@example.com", actor), action, "repo", "r-1", None)
+        AuditLogEntry::new(
+            actor,
+            &format!("{}@example.com", actor),
+            action,
+            "repo",
+            "r-1",
+            None,
+        )
     }
 
     #[test]
@@ -992,11 +975,8 @@ mod tests {
 
     #[test]
     fn test_soc2_control_evidence() {
-        let mut evidence = Soc2ControlEvidence::new(
-            "CC6.1",
-            "Logical Access Controls",
-            Soc2Category::Security,
-        );
+        let mut evidence =
+            Soc2ControlEvidence::new("CC6.1", "Logical Access Controls", Soc2Category::Security);
         evidence.add_evidence(EvidenceItem::new(
             EvidenceType::AuditLog,
             "Access log review",
@@ -1016,10 +996,8 @@ mod tests {
         let entry = make_entry("doctor-1", "view_patient_record");
         log.record_phi_access(entry);
 
-        let violations = log.phi_access_by_user(
-            "doctor-1",
-            Utc::now() - chrono::Duration::hours(1),
-        );
+        let violations =
+            log.phi_access_by_user("doctor-1", Utc::now() - chrono::Duration::hours(1));
         assert_eq!(violations.len(), 1);
     }
 
@@ -1030,8 +1008,7 @@ mod tests {
         violation.severity = ViolationSeverity::High;
         log.record_violation(violation);
 
-        let violations =
-            log.violations_since(Utc::now() - chrono::Duration::hours(1));
+        let violations = log.violations_since(Utc::now() - chrono::Duration::hours(1));
         assert_eq!(violations.len(), 1);
         assert_eq!(violations[0].severity, ViolationSeverity::High);
     }

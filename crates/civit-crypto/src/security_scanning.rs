@@ -147,10 +147,7 @@ impl SecurityScannerV3 {
     }
 
     pub fn get_fixes_for_scan(&self, scan_id: &str) -> Vec<&ScanFix> {
-        self.fixes
-            .iter()
-            .filter(|f| f.scan_id == scan_id)
-            .collect()
+        self.fixes.iter().filter(|f| f.scan_id == scan_id).collect()
     }
 
     pub fn get_pending_fixes(&self) -> Vec<&ScanFix> {
@@ -171,9 +168,7 @@ impl SecurityScannerV3 {
 
         for rule in &self.rules {
             if self.fixes.iter().any(|f| f.rule_id == rule.id) {
-                *fixes_by_severity
-                    .entry(rule.severity.clone())
-                    .or_default() += 1;
+                *fixes_by_severity.entry(rule.severity.clone()).or_default() += 1;
             }
         }
 
@@ -196,8 +191,14 @@ impl SecurityScannerV3 {
     pub fn generate_report(&self) -> String {
         let mut report = String::from("=== Security Scan V3 Report ===\n\n");
         report.push_str(&format!("Total Rules: {}\n", self.rules.len()));
-        report.push_str(&format!("Active Rules: {}\n", self.rules.iter().filter(|r| r.enabled).count()));
-        report.push_str(&format!("Auto-Fix Rules: {}\n", self.get_auto_fix_rules().len()));
+        report.push_str(&format!(
+            "Active Rules: {}\n",
+            self.rules.iter().filter(|r| r.enabled).count()
+        ));
+        report.push_str(&format!(
+            "Auto-Fix Rules: {}\n",
+            self.get_auto_fix_rules().len()
+        ));
         report.push('\n');
 
         report.push_str("Rules by Severity:\n");
@@ -217,7 +218,10 @@ impl SecurityScannerV3 {
         report.push_str(&format!("  Total Fixes: {}\n", analytics.total_fixes));
         report.push_str(&format!("  Applied: {}\n", analytics.applied_fixes));
         report.push_str(&format!("  Failed: {}\n", analytics.failed_fixes));
-        report.push_str(&format!("  Success Rate: {:.1}%\n", analytics.avg_fix_success_rate));
+        report.push_str(&format!(
+            "  Success Rate: {:.1}%\n",
+            analytics.avg_fix_success_rate
+        ));
 
         report
     }

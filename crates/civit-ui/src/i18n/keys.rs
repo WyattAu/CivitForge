@@ -145,7 +145,9 @@ impl Key {
             (_, Key::SettingsDangerZone) => "Danger Zone",
             (_, Key::SettingsChangeVisibility) => "Change Visibility",
             (_, Key::SettingsDeleteRepo) => "Delete this repository",
-            (_, Key::SettingsDeleteRepoConfirm) => "Once you delete a repository, there is no going back.",
+            (_, Key::SettingsDeleteRepoConfirm) => {
+                "Once you delete a repository, there is no going back."
+            }
             (_, Key::SettingsSshKeys) => "SSH Keys",
             (_, Key::SettingsChangePassword) => "Change Password",
             (_, Key::SettingsDeleteAccount) => "Delete Account",
@@ -466,13 +468,33 @@ mod tests {
     #[test]
     fn all_keys_translate_to_non_empty() {
         let keys = [
-            Key::AppName, Key::NavHome, Key::NavRepos, Key::NavActivity,
-            Key::NavExplore, Key::NavOrgs, Key::NavSearch, Key::NavNewRepo,
-            Key::NavCreate, Key::AuthSignIn, Key::AuthSignOut, Key::AuthRegister,
-            Key::AuthUsername, Key::AuthEmail, Key::AuthPassword, Key::AuthDisplayName,
-            Key::AuthForgotPassword, Key::SettingsTitle, Key::SettingsLanguage,
-            Key::CommonSave, Key::CommonCancel, Key::CommonDelete, Key::CommonEdit,
-            Key::CommonSearch, Key::CommonLoading, Key::CommonError, Key::CommonSuccess,
+            Key::AppName,
+            Key::NavHome,
+            Key::NavRepos,
+            Key::NavActivity,
+            Key::NavExplore,
+            Key::NavOrgs,
+            Key::NavSearch,
+            Key::NavNewRepo,
+            Key::NavCreate,
+            Key::AuthSignIn,
+            Key::AuthSignOut,
+            Key::AuthRegister,
+            Key::AuthUsername,
+            Key::AuthEmail,
+            Key::AuthPassword,
+            Key::AuthDisplayName,
+            Key::AuthForgotPassword,
+            Key::SettingsTitle,
+            Key::SettingsLanguage,
+            Key::CommonSave,
+            Key::CommonCancel,
+            Key::CommonDelete,
+            Key::CommonEdit,
+            Key::CommonSearch,
+            Key::CommonLoading,
+            Key::CommonError,
+            Key::CommonSuccess,
             Key::FooterVersion,
         ];
         for locale in Locale::ALL {

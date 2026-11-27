@@ -1526,9 +1526,7 @@ impl super::DbRepository {
     /// `0 < percentage < 100` is what makes a flag "in flight": a flag at 0
     /// has not started, and one at 100 is finished (and a removal
     /// candidate, per the staleness policy).
-    pub async fn list_in_flight_rollout_flags(
-        &self,
-    ) -> Result<Vec<crate::models::FeatureFlag>> {
+    pub async fn list_in_flight_rollout_flags(&self) -> Result<Vec<crate::models::FeatureFlag>> {
         let rows = sqlx::query_as::<_, crate::models::FeatureFlag>(
             r#"SELECT * FROM feature_flags
                WHERE enabled = true

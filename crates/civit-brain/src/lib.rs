@@ -7,6 +7,7 @@ pub mod llm;
 pub mod models;
 pub mod operator;
 pub mod qdrant;
+pub mod quantization;
 pub mod rag;
 pub mod rag_extended;
 pub mod review;

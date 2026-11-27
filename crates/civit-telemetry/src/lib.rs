@@ -11,4 +11,4 @@ pub mod prometheus;
 pub mod tracing;
 pub mod tracing_setup;
 
-pub use health_window::{global_health_window, HealthWindow, HealthWindowSnapshot};
+pub use health_window::{HealthWindow, HealthWindowSnapshot, global_health_window};

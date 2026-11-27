@@ -1,8 +1,6 @@
 #![forbid(unsafe_code)]
 
-use crate::http_signatures::{
-    HttpSigningConfig, SignatureAlgorithm, SignatureVerifier,
-};
+use crate::http_signatures::{HttpSigningConfig, SignatureAlgorithm, SignatureVerifier};
 use crate::inbox_outbox::{BackoffStrategy, FederatedActivity, OutboxProcessor};
 use crate::webfinger::resolve_webfinger;
 use base64::Engine;
@@ -326,7 +324,10 @@ impl FederationDeliveryService {
     }
 
     /// Resolve an inbox URL for a target instance.
-    async fn resolve_inbox_url(&self, target_instance: &str) -> std::result::Result<String, DeliveryError> {
+    async fn resolve_inbox_url(
+        &self,
+        target_instance: &str,
+    ) -> std::result::Result<String, DeliveryError> {
         let (username, domain) = parse_instance_target(target_instance);
         let cache_key = format!("acct:{username}@{domain}");
 
@@ -724,8 +725,7 @@ mod tests {
 
     #[test]
     fn test_compute_signature_returns_header_value() {
-        let (private_key, _public_key) =
-            crate::http_signatures::generate_ed25519_keypair();
+        let (private_key, _public_key) = crate::http_signatures::generate_ed25519_keypair();
         let mut headers = HashMap::new();
         headers.insert("(method)".into(), "POST".into());
         headers.insert("(path)".into(), "/users/alice/inbox".into());

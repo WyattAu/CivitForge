@@ -192,12 +192,7 @@ impl DeliveryQueueService {
         }
     }
 
-    pub async fn update_peer_state(
-        &self,
-        instance_url: &str,
-        success: bool,
-        latency_ms: f64,
-    ) {
+    pub async fn update_peer_state(&self, instance_url: &str, success: bool, latency_ms: f64) {
         let mut peers = self.peer_state.lock().await;
         let peer = peers
             .entry(instance_url.to_string())
@@ -317,14 +312,13 @@ impl DeliveryQueueService {
                 DeliveryResult::TransientFailure | DeliveryResult::NetworkError => {
                     if entry.attempts >= entry.max_attempts {
                         entry.status = DeliveryStatus::Failed;
-                        entry.last_error = Some(format!("failed after {} attempts", entry.attempts));
+                        entry.last_error =
+                            Some(format!("failed after {} attempts", entry.attempts));
                         warn!(delivery_id = %entry_id, attempts = entry.attempts, "delivery permanently failed");
                     } else {
                         entry.status = DeliveryStatus::Retrying;
-                        let backoff_ms =
-                            1000u64 * 2u64.pow(entry.attempts.saturating_sub(1));
-                        entry.next_retry_at =
-                            Some(Utc::now() + Duration::from_millis(backoff_ms));
+                        let backoff_ms = 1000u64 * 2u64.pow(entry.attempts.saturating_sub(1));
+                        entry.next_retry_at = Some(Utc::now() + Duration::from_millis(backoff_ms));
                         entry.last_error = Some("transient failure, will retry".into());
                         info!(
                             delivery_id = %entry_id,
@@ -352,8 +346,8 @@ fn uuid() -> String {
 }
 
 fn compute_digest(data: &[u8]) -> String {
-    use sha2::{Digest, Sha256};
     use base64::Engine;
+    use sha2::{Digest, Sha256};
     let mut hasher = Sha256::new();
     hasher.update(data);
     format!(
@@ -427,7 +421,10 @@ mod tests {
             failed: 1,
             total: 18,
         };
-        assert_eq!(status.total, status.pending + status.in_flight + status.delivered + status.failed);
+        assert_eq!(
+            status.total,
+            status.pending + status.in_flight + status.delivered + status.failed
+        );
     }
 
     #[tokio::test]

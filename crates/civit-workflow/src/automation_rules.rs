@@ -6,11 +6,15 @@
 //! action chaining, execution history, and rule testing.
 
 use chrono::{DateTime, Utc};
+use civit_db::models::{
+    AutomationRuleTemplateRatingV20, AutomationRuleTemplateV20, AutomationRuleV11,
+    AutomationRuleV13, AutomationRuleV14, AutomationRuleV15, AutomationRuleV16, AutomationRuleV17,
+    AutomationRuleV18, AutomationRuleV19, AutomationRuleV20, AutomationRuleV21, AutomationRuleV22,
+};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 use std::str::FromStr;
 use uuid::Uuid;
-use civit_db::models::{AutomationRuleV11, AutomationRuleV13, AutomationRuleV14, AutomationRuleV15, AutomationRuleV16, AutomationRuleV17, AutomationRuleV18, AutomationRuleV19, AutomationRuleV20, AutomationRuleV21, AutomationRuleV22, AutomationRuleTemplateV20, AutomationRuleTemplateRatingV20};
 
 use civit_types::ExecutionResult;
 
@@ -613,17 +617,29 @@ impl From<RuleExecutionRecordRow> for RuleExecutionRecord {
         let matched = row
             .matched_conditions
             .as_array()
-            .map(|a| a.iter().filter_map(|v| v.as_str().map(String::from)).collect())
+            .map(|a| {
+                a.iter()
+                    .filter_map(|v| v.as_str().map(String::from))
+                    .collect()
+            })
             .unwrap_or_default();
         let failed = row
             .failed_conditions
             .as_array()
-            .map(|a| a.iter().filter_map(|v| v.as_str().map(String::from)).collect())
+            .map(|a| {
+                a.iter()
+                    .filter_map(|v| v.as_str().map(String::from))
+                    .collect()
+            })
             .unwrap_or_default();
         let executed = row
             .actions_executed
             .as_array()
-            .map(|a| a.iter().filter_map(|v| v.as_str().map(String::from)).collect())
+            .map(|a| {
+                a.iter()
+                    .filter_map(|v| v.as_str().map(String::from))
+                    .collect()
+            })
             .unwrap_or_default();
 
         RuleExecutionRecord {
@@ -1112,9 +1128,10 @@ impl AutomationRuleService {
         rule_id: Uuid,
         context: &serde_json::Value,
     ) -> Result<RuleTestResult, sqlx::Error> {
-        let rule = self.get_rule(rule_id).await?.ok_or_else(|| {
-            sqlx::Error::RowNotFound
-        })?;
+        let rule = self
+            .get_rule(rule_id)
+            .await?
+            .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let conditions = rule.conditions.as_object();
         let mut conditions_met = Vec::new();
@@ -1159,9 +1176,10 @@ impl AutomationRuleService {
         rule_id: Uuid,
         context: &serde_json::Value,
     ) -> Result<Vec<String>, sqlx::Error> {
-        let rule = self.get_rule(rule_id).await?.ok_or_else(|| {
-            sqlx::Error::RowNotFound
-        })?;
+        let rule = self
+            .get_rule(rule_id)
+            .await?
+            .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let actions = rule.actions.as_array();
         let mut executed = Vec::new();
@@ -1290,9 +1308,10 @@ impl AutomationRuleService {
         rule_id: Uuid,
         context: &serde_json::Value,
     ) -> Result<RuleExecutionRecord, sqlx::Error> {
-        let rule = self.get_rule_v2(rule_id).await?.ok_or_else(|| {
-            sqlx::Error::RowNotFound
-        })?;
+        let rule = self
+            .get_rule_v2(rule_id)
+            .await?
+            .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let mut matched_conditions = Vec::new();
         let mut failed_conditions = Vec::new();
@@ -1313,16 +1332,19 @@ impl AutomationRuleService {
         let all_matched = failed_conditions.is_empty();
 
         let mut actions_executed = Vec::new();
-        if all_matched
-            && let Some(action_list) = rule.actions.as_array() {
-                for action in action_list {
-                    if let Some(action_type) = action.get("type").and_then(|v| v.as_str()) {
-                        actions_executed.push(action_type.to_string());
-                    }
+        if all_matched && let Some(action_list) = rule.actions.as_array() {
+            for action in action_list {
+                if let Some(action_type) = action.get("type").and_then(|v| v.as_str()) {
+                    actions_executed.push(action_type.to_string());
                 }
             }
+        }
 
-        let status = if all_matched { ExecutionResult::Matched } else { ExecutionResult::NotMatched };
+        let status = if all_matched {
+            ExecutionResult::Matched
+        } else {
+            ExecutionResult::NotMatched
+        };
 
         self.record_execution(
             rule_id,
@@ -1340,9 +1362,10 @@ impl AutomationRuleService {
         rule_id: Uuid,
         context: &serde_json::Value,
     ) -> Result<Vec<String>, sqlx::Error> {
-        let rule = self.get_rule_v2(rule_id).await?.ok_or_else(|| {
-            sqlx::Error::RowNotFound
-        })?;
+        let rule = self
+            .get_rule_v2(rule_id)
+            .await?
+            .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let mut executed = Vec::new();
 
@@ -1556,9 +1579,10 @@ impl AutomationRuleService {
         rule_id: Uuid,
         context: &serde_json::Value,
     ) -> Result<RuleExecutionRecord, sqlx::Error> {
-        let rule = self.get_rule_v3(rule_id).await?.ok_or_else(|| {
-            sqlx::Error::RowNotFound
-        })?;
+        let rule = self
+            .get_rule_v3(rule_id)
+            .await?
+            .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let mut matched_conditions = Vec::new();
         let mut failed_conditions = Vec::new();
@@ -1579,16 +1603,19 @@ impl AutomationRuleService {
         let all_matched = failed_conditions.is_empty();
 
         let mut actions_executed = Vec::new();
-        if all_matched
-            && let Some(action_list) = rule.actions.as_array() {
-                for action in action_list {
-                    if let Some(action_type) = action.get("type").and_then(|v| v.as_str()) {
-                        actions_executed.push(action_type.to_string());
-                    }
+        if all_matched && let Some(action_list) = rule.actions.as_array() {
+            for action in action_list {
+                if let Some(action_type) = action.get("type").and_then(|v| v.as_str()) {
+                    actions_executed.push(action_type.to_string());
                 }
             }
+        }
 
-        let status = if all_matched { ExecutionResult::Matched } else { ExecutionResult::NotMatched };
+        let status = if all_matched {
+            ExecutionResult::Matched
+        } else {
+            ExecutionResult::NotMatched
+        };
 
         // Update run count and last_run_at
         sqlx::query(
@@ -1670,10 +1697,7 @@ impl AutomationRuleService {
         Ok(rows.into_iter().map(|r| r.into()).collect())
     }
 
-    pub async fn optimize_rule(
-        &self,
-        rule_id: Uuid,
-    ) -> Result<serde_json::Value, sqlx::Error> {
+    pub async fn optimize_rule(&self, rule_id: Uuid) -> Result<serde_json::Value, sqlx::Error> {
         let metrics = self.get_rule_performance_metrics(rule_id).await?;
 
         let suggestions = serde_json::json!({
@@ -1802,9 +1826,10 @@ impl AutomationRuleService {
         rule_id: Uuid,
         context: &serde_json::Value,
     ) -> Result<RuleExecutionRecord, sqlx::Error> {
-        let rule = self.get_rule_v4(rule_id).await?.ok_or_else(|| {
-            sqlx::Error::RowNotFound
-        })?;
+        let rule = self
+            .get_rule_v4(rule_id)
+            .await?
+            .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let mut matched_conditions = Vec::new();
         let mut failed_conditions = Vec::new();
@@ -1825,16 +1850,19 @@ impl AutomationRuleService {
         let all_matched = failed_conditions.is_empty();
 
         let mut actions_executed = Vec::new();
-        if all_matched
-            && let Some(action_list) = rule.actions.as_array() {
-                for action in action_list {
-                    if let Some(action_type) = action.get("type").and_then(|v| v.as_str()) {
-                        actions_executed.push(action_type.to_string());
-                    }
+        if all_matched && let Some(action_list) = rule.actions.as_array() {
+            for action in action_list {
+                if let Some(action_type) = action.get("type").and_then(|v| v.as_str()) {
+                    actions_executed.push(action_type.to_string());
                 }
             }
+        }
 
-        let status = if all_matched { ExecutionResult::Matched } else { ExecutionResult::NotMatched };
+        let status = if all_matched {
+            ExecutionResult::Matched
+        } else {
+            ExecutionResult::NotMatched
+        };
 
         // Update run count, last_run_at, and success rate
         let new_success_rate = if all_matched {
@@ -1932,7 +1960,9 @@ impl AutomationRuleService {
         &self,
         rule_id: Uuid,
     ) -> Result<Vec<RuleRecommendation>, sqlx::Error> {
-        let rule = self.get_rule_v4(rule_id).await?
+        let rule = self
+            .get_rule_v4(rule_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let metrics = self.get_rule_v4_performance_metrics(rule_id).await?;
@@ -1953,7 +1983,10 @@ impl AutomationRuleService {
             recommendations.push(RuleRecommendation {
                 rule_id,
                 recommendation_type: "low_success_rate".into(),
-                description: format!("Rule has a low success rate of {:.1}%. Consider reviewing conditions.", rule.success_rate),
+                description: format!(
+                    "Rule has a low success rate of {:.1}%. Consider reviewing conditions.",
+                    rule.success_rate
+                ),
                 confidence: 0.85,
                 suggested_changes: serde_json::json!({
                     "action": "review_conditions",
@@ -2089,9 +2122,10 @@ impl AutomationRuleService {
         rule_id: Uuid,
         context: &serde_json::Value,
     ) -> Result<RuleExecutionRecord, sqlx::Error> {
-        let rule = self.get_rule_v5(rule_id).await?.ok_or_else(|| {
-            sqlx::Error::RowNotFound
-        })?;
+        let rule = self
+            .get_rule_v5(rule_id)
+            .await?
+            .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let start_time = std::time::Instant::now();
 
@@ -2114,17 +2148,20 @@ impl AutomationRuleService {
         let all_matched = failed_conditions.is_empty();
 
         let mut actions_executed = Vec::new();
-        if all_matched
-            && let Some(action_list) = rule.actions.as_array() {
-                for action in action_list {
-                    if let Some(action_type) = action.get("type").and_then(|v| v.as_str()) {
-                        actions_executed.push(action_type.to_string());
-                    }
+        if all_matched && let Some(action_list) = rule.actions.as_array() {
+            for action in action_list {
+                if let Some(action_type) = action.get("type").and_then(|v| v.as_str()) {
+                    actions_executed.push(action_type.to_string());
                 }
             }
+        }
 
         let elapsed_ms = start_time.elapsed().as_millis() as i32;
-        let status = if all_matched { ExecutionResult::Matched } else { ExecutionResult::NotMatched };
+        let status = if all_matched {
+            ExecutionResult::Matched
+        } else {
+            ExecutionResult::NotMatched
+        };
 
         // Update run count, last_run_at, success rate, and avg execution time
         let new_success_rate = if all_matched {
@@ -2229,7 +2266,9 @@ impl AutomationRuleService {
         &self,
         rule_id: Uuid,
     ) -> Result<Vec<RuleRecommendation>, sqlx::Error> {
-        let rule = self.get_rule_v5(rule_id).await?
+        let rule = self
+            .get_rule_v5(rule_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let metrics = self.get_rule_v5_performance_metrics(rule_id).await?;
@@ -2239,7 +2278,10 @@ impl AutomationRuleService {
             recommendations.push(RuleRecommendation {
                 rule_id,
                 recommendation_type: "slow_execution".into(),
-                description: format!("Rule takes {:.0}ms on average. Consider optimizing conditions or actions.", rule.avg_execution_time_ms as f64),
+                description: format!(
+                    "Rule takes {:.0}ms on average. Consider optimizing conditions or actions.",
+                    rule.avg_execution_time_ms as f64
+                ),
                 confidence: 0.9,
                 suggested_changes: serde_json::json!({
                     "action": "optimize",
@@ -2252,7 +2294,8 @@ impl AutomationRuleService {
             recommendations.push(RuleRecommendation {
                 rule_id,
                 recommendation_type: "never_triggered".into(),
-                description: "Rule has never been triggered. Consider reviewing trigger conditions.".into(),
+                description:
+                    "Rule has never been triggered. Consider reviewing trigger conditions.".into(),
                 confidence: 0.9,
                 suggested_changes: serde_json::json!({
                     "action": "review_trigger",
@@ -2263,7 +2306,10 @@ impl AutomationRuleService {
             recommendations.push(RuleRecommendation {
                 rule_id,
                 recommendation_type: "low_success_rate".into(),
-                description: format!("Rule has a low success rate of {:.1}%. Consider reviewing conditions.", rule.success_rate),
+                description: format!(
+                    "Rule has a low success rate of {:.1}%. Consider reviewing conditions.",
+                    rule.success_rate
+                ),
                 confidence: 0.85,
                 suggested_changes: serde_json::json!({
                     "action": "review_conditions",
@@ -2385,9 +2431,10 @@ impl AutomationRuleService {
         rule_id: Uuid,
         context: &serde_json::Value,
     ) -> Result<RuleExecutionRecord, sqlx::Error> {
-        let rule = self.get_rule_v6(rule_id).await?.ok_or_else(|| {
-            sqlx::Error::RowNotFound
-        })?;
+        let rule = self
+            .get_rule_v6(rule_id)
+            .await?
+            .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let start_time = std::time::Instant::now();
 
@@ -2410,17 +2457,20 @@ impl AutomationRuleService {
         let all_matched = failed_conditions.is_empty();
 
         let mut actions_executed = Vec::new();
-        if all_matched
-            && let Some(action_list) = rule.actions.as_array() {
-                for action in action_list {
-                    if let Some(action_type) = action.get("type").and_then(|v| v.as_str()) {
-                        actions_executed.push(action_type.to_string());
-                    }
+        if all_matched && let Some(action_list) = rule.actions.as_array() {
+            for action in action_list {
+                if let Some(action_type) = action.get("type").and_then(|v| v.as_str()) {
+                    actions_executed.push(action_type.to_string());
                 }
             }
+        }
 
         let elapsed_ms = start_time.elapsed().as_millis() as i32;
-        let status = if all_matched { ExecutionResult::Matched } else { ExecutionResult::NotMatched };
+        let status = if all_matched {
+            ExecutionResult::Matched
+        } else {
+            ExecutionResult::NotMatched
+        };
 
         let new_success_rate = if all_matched {
             (rule.success_rate * 0.9) + (100.0 * 0.1)
@@ -2524,7 +2574,9 @@ impl AutomationRuleService {
         &self,
         rule_id: Uuid,
     ) -> Result<Vec<RuleRecommendation>, sqlx::Error> {
-        let rule = self.get_rule_v6(rule_id).await?
+        let rule = self
+            .get_rule_v6(rule_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let metrics = self.get_rule_v6_performance_metrics(rule_id).await?;
@@ -2534,7 +2586,10 @@ impl AutomationRuleService {
             recommendations.push(RuleRecommendation {
                 rule_id,
                 recommendation_type: "slow_execution".into(),
-                description: format!("Rule takes {:.0}ms on average. Consider optimizing conditions or actions.", rule.avg_execution_time_ms as f64),
+                description: format!(
+                    "Rule takes {:.0}ms on average. Consider optimizing conditions or actions.",
+                    rule.avg_execution_time_ms as f64
+                ),
                 confidence: 0.9,
                 suggested_changes: serde_json::json!({
                     "action": "optimize",
@@ -2547,7 +2602,8 @@ impl AutomationRuleService {
             recommendations.push(RuleRecommendation {
                 rule_id,
                 recommendation_type: "never_triggered".into(),
-                description: "Rule has never been triggered. Consider reviewing trigger conditions.".into(),
+                description:
+                    "Rule has never been triggered. Consider reviewing trigger conditions.".into(),
                 confidence: 0.9,
                 suggested_changes: serde_json::json!({
                     "action": "review_trigger",
@@ -2558,7 +2614,10 @@ impl AutomationRuleService {
             recommendations.push(RuleRecommendation {
                 rule_id,
                 recommendation_type: "low_success_rate".into(),
-                description: format!("Rule has a low success rate of {:.1}%. Consider reviewing conditions.", rule.success_rate),
+                description: format!(
+                    "Rule has a low success rate of {:.1}%. Consider reviewing conditions.",
+                    rule.success_rate
+                ),
                 confidence: 0.85,
                 suggested_changes: serde_json::json!({
                     "action": "review_conditions",
@@ -2694,9 +2753,10 @@ impl AutomationRuleService {
         rule_id: Uuid,
         context: &serde_json::Value,
     ) -> Result<RuleExecutionRecord, sqlx::Error> {
-        let rule = self.get_rule_v7(rule_id).await?.ok_or_else(|| {
-            sqlx::Error::RowNotFound
-        })?;
+        let rule = self
+            .get_rule_v7(rule_id)
+            .await?
+            .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let start_time = std::time::Instant::now();
 
@@ -2719,17 +2779,20 @@ impl AutomationRuleService {
         let all_matched = failed_conditions.is_empty();
 
         let mut actions_executed = Vec::new();
-        if all_matched
-            && let Some(action_list) = rule.actions.as_array() {
-                for action in action_list {
-                    if let Some(action_type) = action.get("type").and_then(|v| v.as_str()) {
-                        actions_executed.push(action_type.to_string());
-                    }
+        if all_matched && let Some(action_list) = rule.actions.as_array() {
+            for action in action_list {
+                if let Some(action_type) = action.get("type").and_then(|v| v.as_str()) {
+                    actions_executed.push(action_type.to_string());
                 }
             }
+        }
 
         let elapsed_ms = start_time.elapsed().as_millis() as i32;
-        let status = if all_matched { ExecutionResult::Matched } else { ExecutionResult::NotMatched };
+        let status = if all_matched {
+            ExecutionResult::Matched
+        } else {
+            ExecutionResult::NotMatched
+        };
 
         let new_success_rate = if all_matched {
             (rule.success_rate * 0.9) + (100.0 * 0.1)
@@ -2833,7 +2896,9 @@ impl AutomationRuleService {
         &self,
         rule_id: Uuid,
     ) -> Result<Vec<RuleRecommendation>, sqlx::Error> {
-        let rule = self.get_rule_v7(rule_id).await?
+        let rule = self
+            .get_rule_v7(rule_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let metrics = self.get_rule_v7_performance_metrics(rule_id).await?;
@@ -2843,7 +2908,10 @@ impl AutomationRuleService {
             recommendations.push(RuleRecommendation {
                 rule_id,
                 recommendation_type: "slow_execution".into(),
-                description: format!("Rule takes {:.0}ms on average. Consider optimizing conditions or actions.", rule.avg_execution_time_ms as f64),
+                description: format!(
+                    "Rule takes {:.0}ms on average. Consider optimizing conditions or actions.",
+                    rule.avg_execution_time_ms as f64
+                ),
                 confidence: 0.9,
                 suggested_changes: serde_json::json!({
                     "action": "optimize",
@@ -2856,7 +2924,8 @@ impl AutomationRuleService {
             recommendations.push(RuleRecommendation {
                 rule_id,
                 recommendation_type: "never_triggered".into(),
-                description: "Rule has never been triggered. Consider reviewing trigger conditions.".into(),
+                description:
+                    "Rule has never been triggered. Consider reviewing trigger conditions.".into(),
                 confidence: 0.9,
                 suggested_changes: serde_json::json!({
                     "action": "review_trigger",
@@ -2867,7 +2936,10 @@ impl AutomationRuleService {
             recommendations.push(RuleRecommendation {
                 rule_id,
                 recommendation_type: "low_success_rate".into(),
-                description: format!("Rule has a low success rate of {:.1}%. Consider reviewing conditions.", rule.success_rate),
+                description: format!(
+                    "Rule has a low success rate of {:.1}%. Consider reviewing conditions.",
+                    rule.success_rate
+                ),
                 confidence: 0.85,
                 suggested_changes: serde_json::json!({
                     "action": "review_conditions",
@@ -3003,9 +3075,10 @@ impl AutomationRuleService {
         rule_id: Uuid,
         context: &serde_json::Value,
     ) -> Result<RuleExecutionRecord, sqlx::Error> {
-        let rule = self.get_rule_v8(rule_id).await?.ok_or_else(|| {
-            sqlx::Error::RowNotFound
-        })?;
+        let rule = self
+            .get_rule_v8(rule_id)
+            .await?
+            .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let start_time = std::time::Instant::now();
 
@@ -3028,17 +3101,20 @@ impl AutomationRuleService {
         let all_matched = failed_conditions.is_empty();
 
         let mut actions_executed = Vec::new();
-        if all_matched
-            && let Some(action_list) = rule.actions.as_array() {
-                for action in action_list {
-                    if let Some(action_type) = action.get("type").and_then(|v| v.as_str()) {
-                        actions_executed.push(action_type.to_string());
-                    }
+        if all_matched && let Some(action_list) = rule.actions.as_array() {
+            for action in action_list {
+                if let Some(action_type) = action.get("type").and_then(|v| v.as_str()) {
+                    actions_executed.push(action_type.to_string());
                 }
             }
+        }
 
         let elapsed_ms = start_time.elapsed().as_millis() as i32;
-        let status = if all_matched { ExecutionResult::Matched } else { ExecutionResult::NotMatched };
+        let status = if all_matched {
+            ExecutionResult::Matched
+        } else {
+            ExecutionResult::NotMatched
+        };
 
         let new_success_rate = if all_matched {
             (rule.success_rate * 0.9) + (100.0 * 0.1)
@@ -3142,7 +3218,9 @@ impl AutomationRuleService {
         &self,
         rule_id: Uuid,
     ) -> Result<Vec<RuleRecommendation>, sqlx::Error> {
-        let rule = self.get_rule_v8(rule_id).await?
+        let rule = self
+            .get_rule_v8(rule_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let metrics = self.get_rule_v8_performance_metrics(rule_id).await?;
@@ -3152,7 +3230,10 @@ impl AutomationRuleService {
             recommendations.push(RuleRecommendation {
                 rule_id,
                 recommendation_type: "slow_execution".into(),
-                description: format!("Rule takes {:.0}ms on average. Consider optimizing conditions or actions.", rule.avg_execution_time_ms as f64),
+                description: format!(
+                    "Rule takes {:.0}ms on average. Consider optimizing conditions or actions.",
+                    rule.avg_execution_time_ms as f64
+                ),
                 confidence: 0.9,
                 suggested_changes: serde_json::json!({
                     "action": "optimize",
@@ -3165,7 +3246,8 @@ impl AutomationRuleService {
             recommendations.push(RuleRecommendation {
                 rule_id,
                 recommendation_type: "never_triggered".into(),
-                description: "Rule has never been triggered. Consider reviewing trigger conditions.".into(),
+                description:
+                    "Rule has never been triggered. Consider reviewing trigger conditions.".into(),
                 confidence: 0.9,
                 suggested_changes: serde_json::json!({
                     "action": "review_trigger",
@@ -3176,7 +3258,10 @@ impl AutomationRuleService {
             recommendations.push(RuleRecommendation {
                 rule_id,
                 recommendation_type: "low_success_rate".into(),
-                description: format!("Rule has a low success rate of {:.1}%. Consider reviewing conditions.", rule.success_rate),
+                description: format!(
+                    "Rule has a low success rate of {:.1}%. Consider reviewing conditions.",
+                    rule.success_rate
+                ),
                 confidence: 0.85,
                 suggested_changes: serde_json::json!({
                     "action": "review_conditions",
@@ -3312,9 +3397,10 @@ impl AutomationRuleService {
         rule_id: Uuid,
         context: &serde_json::Value,
     ) -> Result<RuleExecutionRecord, sqlx::Error> {
-        let rule = self.get_rule_v9(rule_id).await?.ok_or_else(|| {
-            sqlx::Error::RowNotFound
-        })?;
+        let rule = self
+            .get_rule_v9(rule_id)
+            .await?
+            .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let start_time = std::time::Instant::now();
 
@@ -3337,17 +3423,20 @@ impl AutomationRuleService {
         let all_matched = failed_conditions.is_empty();
 
         let mut actions_executed = Vec::new();
-        if all_matched
-            && let Some(action_list) = rule.actions.as_array() {
-                for action in action_list {
-                    if let Some(action_type) = action.get("type").and_then(|v| v.as_str()) {
-                        actions_executed.push(action_type.to_string());
-                    }
+        if all_matched && let Some(action_list) = rule.actions.as_array() {
+            for action in action_list {
+                if let Some(action_type) = action.get("type").and_then(|v| v.as_str()) {
+                    actions_executed.push(action_type.to_string());
                 }
             }
+        }
 
         let elapsed_ms = start_time.elapsed().as_millis() as i32;
-        let status = if all_matched { ExecutionResult::Matched } else { ExecutionResult::NotMatched };
+        let status = if all_matched {
+            ExecutionResult::Matched
+        } else {
+            ExecutionResult::NotMatched
+        };
 
         let new_success_rate = if all_matched {
             (rule.success_rate * 0.9) + (100.0 * 0.1)
@@ -3451,7 +3540,9 @@ impl AutomationRuleService {
         &self,
         rule_id: Uuid,
     ) -> Result<Vec<RuleRecommendation>, sqlx::Error> {
-        let rule = self.get_rule_v9(rule_id).await?
+        let rule = self
+            .get_rule_v9(rule_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let metrics = self.get_rule_v9_performance_metrics(rule_id).await?;
@@ -3461,7 +3552,10 @@ impl AutomationRuleService {
             recommendations.push(RuleRecommendation {
                 rule_id,
                 recommendation_type: "slow_execution".into(),
-                description: format!("Rule takes {:.0}ms on average. Consider optimizing conditions or actions.", rule.avg_execution_time_ms as f64),
+                description: format!(
+                    "Rule takes {:.0}ms on average. Consider optimizing conditions or actions.",
+                    rule.avg_execution_time_ms as f64
+                ),
                 confidence: 0.9,
                 suggested_changes: serde_json::json!({
                     "action": "optimize",
@@ -3474,7 +3568,8 @@ impl AutomationRuleService {
             recommendations.push(RuleRecommendation {
                 rule_id,
                 recommendation_type: "never_triggered".into(),
-                description: "Rule has never been triggered. Consider reviewing trigger conditions.".into(),
+                description:
+                    "Rule has never been triggered. Consider reviewing trigger conditions.".into(),
                 confidence: 0.9,
                 suggested_changes: serde_json::json!({
                     "action": "review_trigger",
@@ -3485,7 +3580,10 @@ impl AutomationRuleService {
             recommendations.push(RuleRecommendation {
                 rule_id,
                 recommendation_type: "low_success_rate".into(),
-                description: format!("Rule has a low success rate of {:.1}%. Consider reviewing conditions.", rule.success_rate),
+                description: format!(
+                    "Rule has a low success rate of {:.1}%. Consider reviewing conditions.",
+                    rule.success_rate
+                ),
                 confidence: 0.85,
                 suggested_changes: serde_json::json!({
                     "action": "review_conditions",
@@ -3533,7 +3631,11 @@ impl AutomationRuleService {
             0.0
         };
         let avg_execution_time = if total_rules > 0 {
-            rules.iter().map(|r| r.avg_execution_time_ms as f64).sum::<f64>() / total_rules as f64
+            rules
+                .iter()
+                .map(|r| r.avg_execution_time_ms as f64)
+                .sum::<f64>()
+                / total_rules as f64
         } else {
             0.0
         };
@@ -3658,9 +3760,10 @@ impl AutomationRuleService {
         rule_id: Uuid,
         context: &serde_json::Value,
     ) -> Result<RuleExecutionRecord, sqlx::Error> {
-        let rule = self.get_rule_v10(rule_id).await?.ok_or_else(|| {
-            sqlx::Error::RowNotFound
-        })?;
+        let rule = self
+            .get_rule_v10(rule_id)
+            .await?
+            .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let start_time = std::time::Instant::now();
 
@@ -3683,17 +3786,20 @@ impl AutomationRuleService {
         let all_matched = failed_conditions.is_empty();
 
         let mut actions_executed = Vec::new();
-        if all_matched
-            && let Some(action_list) = rule.actions.as_array() {
-                for action in action_list {
-                    if let Some(action_type) = action.get("type").and_then(|v| v.as_str()) {
-                        actions_executed.push(action_type.to_string());
-                    }
+        if all_matched && let Some(action_list) = rule.actions.as_array() {
+            for action in action_list {
+                if let Some(action_type) = action.get("type").and_then(|v| v.as_str()) {
+                    actions_executed.push(action_type.to_string());
                 }
             }
+        }
 
         let elapsed_ms = start_time.elapsed().as_millis() as i32;
-        let status = if all_matched { ExecutionResult::Matched } else { ExecutionResult::NotMatched };
+        let status = if all_matched {
+            ExecutionResult::Matched
+        } else {
+            ExecutionResult::NotMatched
+        };
 
         let new_success_rate = if all_matched {
             (rule.success_rate * 0.9) + (100.0 * 0.1)
@@ -3797,7 +3903,9 @@ impl AutomationRuleService {
         &self,
         rule_id: Uuid,
     ) -> Result<Vec<RuleRecommendation>, sqlx::Error> {
-        let rule = self.get_rule_v10(rule_id).await?
+        let rule = self
+            .get_rule_v10(rule_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let metrics = self.get_rule_v10_performance_metrics(rule_id).await?;
@@ -3807,7 +3915,10 @@ impl AutomationRuleService {
             recommendations.push(RuleRecommendation {
                 rule_id,
                 recommendation_type: "slow_execution".into(),
-                description: format!("Rule takes {:.0}ms on average. Consider optimizing conditions or actions.", rule.avg_execution_time_ms as f64),
+                description: format!(
+                    "Rule takes {:.0}ms on average. Consider optimizing conditions or actions.",
+                    rule.avg_execution_time_ms as f64
+                ),
                 confidence: 0.9,
                 suggested_changes: serde_json::json!({
                     "action": "optimize",
@@ -3820,7 +3931,8 @@ impl AutomationRuleService {
             recommendations.push(RuleRecommendation {
                 rule_id,
                 recommendation_type: "never_triggered".into(),
-                description: "Rule has never been triggered. Consider reviewing trigger conditions.".into(),
+                description:
+                    "Rule has never been triggered. Consider reviewing trigger conditions.".into(),
                 confidence: 0.9,
                 suggested_changes: serde_json::json!({
                     "action": "review_trigger",
@@ -3831,7 +3943,10 @@ impl AutomationRuleService {
             recommendations.push(RuleRecommendation {
                 rule_id,
                 recommendation_type: "low_success_rate".into(),
-                description: format!("Rule has a low success rate of {:.1}%. Consider reviewing conditions.", rule.success_rate),
+                description: format!(
+                    "Rule has a low success rate of {:.1}%. Consider reviewing conditions.",
+                    rule.success_rate
+                ),
                 confidence: 0.85,
                 suggested_changes: serde_json::json!({
                     "action": "review_conditions",
@@ -3872,7 +3987,11 @@ impl AutomationRuleService {
             0.0
         };
         let avg_execution_time = if !rules.is_empty() {
-            rules.iter().map(|r| r.avg_execution_time_ms as f64).sum::<f64>() / rules.len() as f64
+            rules
+                .iter()
+                .map(|r| r.avg_execution_time_ms as f64)
+                .sum::<f64>()
+                / rules.len() as f64
         } else {
             0.0
         };
@@ -3997,9 +4116,10 @@ impl AutomationRuleService {
         rule_id: Uuid,
         context: &serde_json::Value,
     ) -> Result<RuleExecutionRecord, sqlx::Error> {
-        let rule = self.get_rule_v11(rule_id).await?.ok_or_else(|| {
-            sqlx::Error::RowNotFound
-        })?;
+        let rule = self
+            .get_rule_v11(rule_id)
+            .await?
+            .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let start_time = std::time::Instant::now();
 
@@ -4022,17 +4142,20 @@ impl AutomationRuleService {
         let all_matched = failed_conditions.is_empty();
 
         let mut actions_executed = Vec::new();
-        if all_matched
-            && let Some(action_list) = rule.actions.as_array() {
-                for action in action_list {
-                    if let Some(action_type) = action.get("type").and_then(|v| v.as_str()) {
-                        actions_executed.push(action_type.to_string());
-                    }
+        if all_matched && let Some(action_list) = rule.actions.as_array() {
+            for action in action_list {
+                if let Some(action_type) = action.get("type").and_then(|v| v.as_str()) {
+                    actions_executed.push(action_type.to_string());
                 }
             }
+        }
 
         let elapsed_ms = start_time.elapsed().as_millis() as i32;
-        let status = if all_matched { ExecutionResult::Matched } else { ExecutionResult::NotMatched };
+        let status = if all_matched {
+            ExecutionResult::Matched
+        } else {
+            ExecutionResult::NotMatched
+        };
 
         let new_success_rate = if all_matched {
             (rule.success_rate * 0.9) + (100.0 * 0.1)
@@ -4136,7 +4259,9 @@ impl AutomationRuleService {
         &self,
         rule_id: Uuid,
     ) -> Result<Vec<RuleRecommendation>, sqlx::Error> {
-        let rule = self.get_rule_v11(rule_id).await?
+        let rule = self
+            .get_rule_v11(rule_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let metrics = self.get_rule_v11_performance_metrics(rule_id).await?;
@@ -4146,7 +4271,10 @@ impl AutomationRuleService {
             recommendations.push(RuleRecommendation {
                 rule_id,
                 recommendation_type: "slow_execution".into(),
-                description: format!("Rule takes {:.0}ms on average. Consider optimizing conditions or actions.", rule.avg_execution_time_ms as f64),
+                description: format!(
+                    "Rule takes {:.0}ms on average. Consider optimizing conditions or actions.",
+                    rule.avg_execution_time_ms as f64
+                ),
                 confidence: 0.9,
                 suggested_changes: serde_json::json!({
                     "action": "optimize",
@@ -4159,7 +4287,8 @@ impl AutomationRuleService {
             recommendations.push(RuleRecommendation {
                 rule_id,
                 recommendation_type: "never_triggered".into(),
-                description: "Rule has never been triggered. Consider reviewing trigger conditions.".into(),
+                description:
+                    "Rule has never been triggered. Consider reviewing trigger conditions.".into(),
                 confidence: 0.9,
                 suggested_changes: serde_json::json!({
                     "action": "review_trigger",
@@ -4170,7 +4299,10 @@ impl AutomationRuleService {
             recommendations.push(RuleRecommendation {
                 rule_id,
                 recommendation_type: "low_success_rate".into(),
-                description: format!("Rule has a low success rate of {:.1}%. Consider reviewing conditions.", rule.success_rate),
+                description: format!(
+                    "Rule has a low success rate of {:.1}%. Consider reviewing conditions.",
+                    rule.success_rate
+                ),
                 confidence: 0.85,
                 suggested_changes: serde_json::json!({
                     "action": "review_conditions",
@@ -4211,7 +4343,11 @@ impl AutomationRuleService {
             0.0
         };
         let avg_execution_time = if !rules.is_empty() {
-            rules.iter().map(|r| r.avg_execution_time_ms as f64).sum::<f64>() / rules.len() as f64
+            rules
+                .iter()
+                .map(|r| r.avg_execution_time_ms as f64)
+                .sum::<f64>()
+                / rules.len() as f64
         } else {
             0.0
         };
@@ -4336,9 +4472,10 @@ impl AutomationRuleService {
         rule_id: Uuid,
         context: &serde_json::Value,
     ) -> Result<RuleExecutionRecord, sqlx::Error> {
-        let rule = self.get_rule_v12(rule_id).await?.ok_or_else(|| {
-            sqlx::Error::RowNotFound
-        })?;
+        let rule = self
+            .get_rule_v12(rule_id)
+            .await?
+            .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let start_time = std::time::Instant::now();
 
@@ -4361,17 +4498,20 @@ impl AutomationRuleService {
         let all_matched = failed_conditions.is_empty();
 
         let mut actions_executed = Vec::new();
-        if all_matched
-            && let Some(action_list) = rule.actions.as_array() {
-                for action in action_list {
-                    if let Some(action_type) = action.get("type").and_then(|v| v.as_str()) {
-                        actions_executed.push(action_type.to_string());
-                    }
+        if all_matched && let Some(action_list) = rule.actions.as_array() {
+            for action in action_list {
+                if let Some(action_type) = action.get("type").and_then(|v| v.as_str()) {
+                    actions_executed.push(action_type.to_string());
                 }
             }
+        }
 
         let elapsed_ms = start_time.elapsed().as_millis() as i32;
-        let status = if all_matched { ExecutionResult::Matched } else { ExecutionResult::NotMatched };
+        let status = if all_matched {
+            ExecutionResult::Matched
+        } else {
+            ExecutionResult::NotMatched
+        };
 
         let new_success_rate = if all_matched {
             (rule.success_rate * 0.9) + (100.0 * 0.1)
@@ -4475,7 +4615,9 @@ impl AutomationRuleService {
         &self,
         rule_id: Uuid,
     ) -> Result<Vec<RuleRecommendation>, sqlx::Error> {
-        let rule = self.get_rule_v12(rule_id).await?
+        let rule = self
+            .get_rule_v12(rule_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let metrics = self.get_rule_v12_performance_metrics(rule_id).await?;
@@ -4485,7 +4627,10 @@ impl AutomationRuleService {
             recommendations.push(RuleRecommendation {
                 rule_id,
                 recommendation_type: "slow_execution".into(),
-                description: format!("Rule takes {:.0}ms on average. Consider optimizing conditions or actions.", rule.avg_execution_time_ms as f64),
+                description: format!(
+                    "Rule takes {:.0}ms on average. Consider optimizing conditions or actions.",
+                    rule.avg_execution_time_ms as f64
+                ),
                 confidence: 0.9,
                 suggested_changes: serde_json::json!({
                     "action": "optimize",
@@ -4498,7 +4643,8 @@ impl AutomationRuleService {
             recommendations.push(RuleRecommendation {
                 rule_id,
                 recommendation_type: "never_triggered".into(),
-                description: "Rule has never been triggered. Consider reviewing trigger conditions.".into(),
+                description:
+                    "Rule has never been triggered. Consider reviewing trigger conditions.".into(),
                 confidence: 0.9,
                 suggested_changes: serde_json::json!({
                     "action": "review_trigger",
@@ -4509,7 +4655,10 @@ impl AutomationRuleService {
             recommendations.push(RuleRecommendation {
                 rule_id,
                 recommendation_type: "low_success_rate".into(),
-                description: format!("Rule has a low success rate of {:.1}%. Consider reviewing conditions.", rule.success_rate),
+                description: format!(
+                    "Rule has a low success rate of {:.1}%. Consider reviewing conditions.",
+                    rule.success_rate
+                ),
                 confidence: 0.85,
                 suggested_changes: serde_json::json!({
                     "action": "review_conditions",
@@ -4550,7 +4699,11 @@ impl AutomationRuleService {
             0.0
         };
         let avg_execution_time = if !rules.is_empty() {
-            rules.iter().map(|r| r.avg_execution_time_ms as f64).sum::<f64>() / rules.len() as f64
+            rules
+                .iter()
+                .map(|r| r.avg_execution_time_ms as f64)
+                .sum::<f64>()
+                / rules.len() as f64
         } else {
             0.0
         };
@@ -4675,9 +4828,10 @@ impl AutomationRuleService {
         rule_id: Uuid,
         context: &serde_json::Value,
     ) -> Result<RuleExecutionRecord, sqlx::Error> {
-        let rule = self.get_rule_v13(rule_id).await?.ok_or_else(|| {
-            sqlx::Error::RowNotFound
-        })?;
+        let rule = self
+            .get_rule_v13(rule_id)
+            .await?
+            .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let start_time = std::time::Instant::now();
 
@@ -4700,17 +4854,20 @@ impl AutomationRuleService {
         let all_matched = failed_conditions.is_empty();
 
         let mut actions_executed = Vec::new();
-        if all_matched
-            && let Some(action_list) = rule.actions.as_array() {
-                for action in action_list {
-                    if let Some(action_type) = action.get("type").and_then(|v| v.as_str()) {
-                        actions_executed.push(action_type.to_string());
-                    }
+        if all_matched && let Some(action_list) = rule.actions.as_array() {
+            for action in action_list {
+                if let Some(action_type) = action.get("type").and_then(|v| v.as_str()) {
+                    actions_executed.push(action_type.to_string());
                 }
             }
+        }
 
         let elapsed_ms = start_time.elapsed().as_millis() as i32;
-        let status = if all_matched { ExecutionResult::Matched } else { ExecutionResult::NotMatched };
+        let status = if all_matched {
+            ExecutionResult::Matched
+        } else {
+            ExecutionResult::NotMatched
+        };
 
         let new_success_rate = if all_matched {
             (rule.success_rate * 0.9) + (100.0 * 0.1)
@@ -4814,7 +4971,9 @@ impl AutomationRuleService {
         &self,
         rule_id: Uuid,
     ) -> Result<Vec<RuleRecommendation>, sqlx::Error> {
-        let rule = self.get_rule_v13(rule_id).await?
+        let rule = self
+            .get_rule_v13(rule_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let metrics = self.get_rule_v13_performance_metrics(rule_id).await?;
@@ -4824,7 +4983,10 @@ impl AutomationRuleService {
             recommendations.push(RuleRecommendation {
                 rule_id,
                 recommendation_type: "slow_execution".into(),
-                description: format!("Rule takes {:.0}ms on average. Consider optimizing conditions or actions.", rule.avg_execution_time_ms as f64),
+                description: format!(
+                    "Rule takes {:.0}ms on average. Consider optimizing conditions or actions.",
+                    rule.avg_execution_time_ms as f64
+                ),
                 confidence: 0.9,
                 suggested_changes: serde_json::json!({
                     "action": "optimize",
@@ -4837,7 +4999,8 @@ impl AutomationRuleService {
             recommendations.push(RuleRecommendation {
                 rule_id,
                 recommendation_type: "never_triggered".into(),
-                description: "Rule has never been triggered. Consider reviewing trigger conditions.".into(),
+                description:
+                    "Rule has never been triggered. Consider reviewing trigger conditions.".into(),
                 confidence: 0.9,
                 suggested_changes: serde_json::json!({
                     "action": "review_trigger",
@@ -4848,7 +5011,10 @@ impl AutomationRuleService {
             recommendations.push(RuleRecommendation {
                 rule_id,
                 recommendation_type: "low_success_rate".into(),
-                description: format!("Rule has a low success rate of {:.1}%. Consider reviewing conditions.", rule.success_rate),
+                description: format!(
+                    "Rule has a low success rate of {:.1}%. Consider reviewing conditions.",
+                    rule.success_rate
+                ),
                 confidence: 0.85,
                 suggested_changes: serde_json::json!({
                     "action": "review_conditions",
@@ -4896,7 +5062,11 @@ impl AutomationRuleService {
             0.0
         };
         let avg_execution_time = if !rules.is_empty() {
-            rules.iter().map(|r| r.avg_execution_time_ms as f64).sum::<f64>() / rules.len() as f64
+            rules
+                .iter()
+                .map(|r| r.avg_execution_time_ms as f64)
+                .sum::<f64>()
+                / rules.len() as f64
         } else {
             0.0
         };
@@ -5070,7 +5240,8 @@ impl AutomationRuleService {
             rule_id: row.id,
             total_runs: row.run_count as i64,
             successful_runs: ((row.success_rate / 100.0) * row.run_count as f64) as i64,
-            failed_runs: row.run_count as i64 - ((row.success_rate / 100.0) * row.run_count as f64) as i64,
+            failed_runs: row.run_count as i64
+                - ((row.success_rate / 100.0) * row.run_count as f64) as i64,
             average_execution_time_ms: row.avg_execution_time_ms as f64,
             last_execution_time_ms: None,
             success_rate: row.success_rate,
@@ -5157,22 +5328,25 @@ impl AutomationRuleService {
         let mut recommendations = Vec::new();
 
         if let Some(total_rules) = analytics.get("total_rules").and_then(|v| v.as_i64())
-            && total_rules == 0 {
-                recommendations.push(serde_json::json!({
+            && total_rules == 0
+        {
+            recommendations.push(serde_json::json!({
                     "type": "no_rules",
                     "description": "No automation rules configured. Consider adding rules for common workflows.",
                     "confidence": 0.95
                 }));
-            }
+        }
 
         if let Some(avg_success) = analytics.get("avg_success_rate").and_then(|v| v.as_f64())
-            && avg_success < 80.0 && avg_success > 0.0 {
-                recommendations.push(serde_json::json!({
+            && avg_success < 80.0
+            && avg_success > 0.0
+        {
+            recommendations.push(serde_json::json!({
                     "type": "low_success_rate",
                     "description": format!("Average success rate is {:.1}%. Review failing rules.", avg_success),
                     "confidence": 0.85
                 }));
-            }
+        }
 
         Ok(serde_json::json!({
             "repo_id": repo_id,
@@ -5350,9 +5524,10 @@ impl AutomationRuleService {
         rule_id: Uuid,
         context: &serde_json::Value,
     ) -> Result<RuleExecutionRecord, sqlx::Error> {
-        let rule = self.get_rule_v15(rule_id).await?.ok_or_else(|| {
-            sqlx::Error::RowNotFound
-        })?;
+        let rule = self
+            .get_rule_v15(rule_id)
+            .await?
+            .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let start_time = std::time::Instant::now();
 
@@ -5375,17 +5550,20 @@ impl AutomationRuleService {
         let all_matched = failed_conditions.is_empty();
 
         let mut actions_executed = Vec::new();
-        if all_matched
-            && let Some(action_list) = rule.actions.as_array() {
-                for action in action_list {
-                    if let Some(action_type) = action.get("type").and_then(|v| v.as_str()) {
-                        actions_executed.push(action_type.to_string());
-                    }
+        if all_matched && let Some(action_list) = rule.actions.as_array() {
+            for action in action_list {
+                if let Some(action_type) = action.get("type").and_then(|v| v.as_str()) {
+                    actions_executed.push(action_type.to_string());
                 }
             }
+        }
 
         let elapsed_ms = start_time.elapsed().as_millis() as i32;
-        let status = if all_matched { ExecutionResult::Matched } else { ExecutionResult::NotMatched };
+        let status = if all_matched {
+            ExecutionResult::Matched
+        } else {
+            ExecutionResult::NotMatched
+        };
 
         let new_success_rate = if all_matched {
             (rule.success_rate * 0.9) + (100.0 * 0.1)
@@ -5489,7 +5667,9 @@ impl AutomationRuleService {
         &self,
         rule_id: Uuid,
     ) -> Result<Vec<RuleRecommendation>, sqlx::Error> {
-        let rule = self.get_rule_v15(rule_id).await?
+        let rule = self
+            .get_rule_v15(rule_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let metrics = self.get_rule_v15_performance_metrics(rule_id).await?;
@@ -5499,7 +5679,10 @@ impl AutomationRuleService {
             recommendations.push(RuleRecommendation {
                 rule_id,
                 recommendation_type: "slow_execution".into(),
-                description: format!("Rule takes {:.0}ms on average. Consider optimizing conditions or actions.", rule.avg_execution_time_ms as f64),
+                description: format!(
+                    "Rule takes {:.0}ms on average. Consider optimizing conditions or actions.",
+                    rule.avg_execution_time_ms as f64
+                ),
                 confidence: 0.9,
                 suggested_changes: serde_json::json!({
                     "action": "optimize",
@@ -5512,7 +5695,8 @@ impl AutomationRuleService {
             recommendations.push(RuleRecommendation {
                 rule_id,
                 recommendation_type: "never_triggered".into(),
-                description: "Rule has never been triggered. Consider reviewing trigger conditions.".into(),
+                description:
+                    "Rule has never been triggered. Consider reviewing trigger conditions.".into(),
                 confidence: 0.9,
                 suggested_changes: serde_json::json!({
                     "action": "review_trigger",
@@ -5523,7 +5707,10 @@ impl AutomationRuleService {
             recommendations.push(RuleRecommendation {
                 rule_id,
                 recommendation_type: "low_success_rate".into(),
-                description: format!("Rule has a low success rate of {:.1}%. Consider reviewing conditions.", rule.success_rate),
+                description: format!(
+                    "Rule has a low success rate of {:.1}%. Consider reviewing conditions.",
+                    rule.success_rate
+                ),
                 confidence: 0.85,
                 suggested_changes: serde_json::json!({
                     "action": "review_conditions",
@@ -5719,9 +5906,10 @@ impl AutomationRuleService {
         rule_id: Uuid,
         context: &serde_json::Value,
     ) -> Result<RuleExecutionRecord, sqlx::Error> {
-        let rule = self.get_rule_v16(rule_id).await?.ok_or_else(|| {
-            sqlx::Error::RowNotFound
-        })?;
+        let rule = self
+            .get_rule_v16(rule_id)
+            .await?
+            .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let start_time = std::time::Instant::now();
 
@@ -5744,17 +5932,20 @@ impl AutomationRuleService {
         let all_matched = failed_conditions.is_empty();
 
         let mut actions_executed = Vec::new();
-        if all_matched
-            && let Some(action_list) = rule.actions.as_array() {
-                for action in action_list {
-                    if let Some(action_type) = action.get("type").and_then(|v| v.as_str()) {
-                        actions_executed.push(action_type.to_string());
-                    }
+        if all_matched && let Some(action_list) = rule.actions.as_array() {
+            for action in action_list {
+                if let Some(action_type) = action.get("type").and_then(|v| v.as_str()) {
+                    actions_executed.push(action_type.to_string());
                 }
             }
+        }
 
         let execution_time_ms = start_time.elapsed().as_millis() as i32;
-        let status = if all_matched { ExecutionResult::Matched } else { ExecutionResult::NotMatched };
+        let status = if all_matched {
+            ExecutionResult::Matched
+        } else {
+            ExecutionResult::NotMatched
+        };
 
         // Update run count, last_run_at, and execution time
         let new_run_count = rule.run_count + 1;
@@ -5832,11 +6023,10 @@ impl AutomationRuleService {
         })
     }
 
-    pub async fn optimize_rule_v16(
-        &self,
-        rule_id: Uuid,
-    ) -> Result<serde_json::Value, sqlx::Error> {
-        let rule = self.get_rule_v16(rule_id).await?
+    pub async fn optimize_rule_v16(&self, rule_id: Uuid) -> Result<serde_json::Value, sqlx::Error> {
+        let rule = self
+            .get_rule_v16(rule_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let metrics = self.get_rule_v16_performance_metrics(rule_id).await?;
@@ -5892,7 +6082,9 @@ impl AutomationRuleService {
         &self,
         rule_id: Uuid,
     ) -> Result<Vec<RuleRecommendation>, sqlx::Error> {
-        let rule = self.get_rule_v16(rule_id).await?
+        let rule = self
+            .get_rule_v16(rule_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let mut recommendations = Vec::new();
@@ -5901,7 +6093,8 @@ impl AutomationRuleService {
             recommendations.push(RuleRecommendation {
                 rule_id,
                 recommendation_type: "never_triggered".into(),
-                description: "Rule has never been triggered. Consider reviewing trigger conditions.".into(),
+                description:
+                    "Rule has never been triggered. Consider reviewing trigger conditions.".into(),
                 confidence: 0.9,
                 suggested_changes: serde_json::json!({
                     "action": "review_trigger",
@@ -5912,7 +6105,10 @@ impl AutomationRuleService {
             recommendations.push(RuleRecommendation {
                 rule_id,
                 recommendation_type: "low_success_rate".into(),
-                description: format!("Rule has a low success rate of {:.1}%. Consider reviewing conditions.", rule.success_rate),
+                description: format!(
+                    "Rule has a low success rate of {:.1}%. Consider reviewing conditions.",
+                    rule.success_rate
+                ),
                 confidence: 0.85,
                 suggested_changes: serde_json::json!({
                     "action": "review_conditions",
@@ -5939,7 +6135,10 @@ impl AutomationRuleService {
             recommendations.push(RuleRecommendation {
                 rule_id,
                 recommendation_type: "slow_execution".into(),
-                description: format!("Average execution time is {}ms. Consider optimizing actions.", rule.avg_execution_time_ms),
+                description: format!(
+                    "Average execution time is {}ms. Consider optimizing actions.",
+                    rule.avg_execution_time_ms
+                ),
                 confidence: 0.8,
                 suggested_changes: serde_json::json!({
                     "action": "optimize_actions",
@@ -6121,9 +6320,10 @@ impl AutomationRuleService {
         rule_id: Uuid,
         context: &serde_json::Value,
     ) -> Result<RuleExecutionRecord, sqlx::Error> {
-        let rule = self.get_rule_v17(rule_id).await?.ok_or_else(|| {
-            sqlx::Error::RowNotFound
-        })?;
+        let rule = self
+            .get_rule_v17(rule_id)
+            .await?
+            .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let start_time = std::time::Instant::now();
 
@@ -6146,17 +6346,20 @@ impl AutomationRuleService {
         let all_matched = failed_conditions.is_empty();
 
         let mut actions_executed = Vec::new();
-        if all_matched
-            && let Some(action_list) = rule.actions.as_array() {
-                for action in action_list {
-                    if let Some(action_type) = action.get("type").and_then(|v| v.as_str()) {
-                        actions_executed.push(action_type.to_string());
-                    }
+        if all_matched && let Some(action_list) = rule.actions.as_array() {
+            for action in action_list {
+                if let Some(action_type) = action.get("type").and_then(|v| v.as_str()) {
+                    actions_executed.push(action_type.to_string());
                 }
             }
+        }
 
         let execution_time_ms = start_time.elapsed().as_millis() as i32;
-        let status = if all_matched { ExecutionResult::Matched } else { ExecutionResult::NotMatched };
+        let status = if all_matched {
+            ExecutionResult::Matched
+        } else {
+            ExecutionResult::NotMatched
+        };
 
         let new_run_count = rule.run_count + 1;
         let new_success_rate = if all_matched {
@@ -6233,11 +6436,10 @@ impl AutomationRuleService {
         })
     }
 
-    pub async fn optimize_rule_v17(
-        &self,
-        rule_id: Uuid,
-    ) -> Result<serde_json::Value, sqlx::Error> {
-        let rule = self.get_rule_v17(rule_id).await?
+    pub async fn optimize_rule_v17(&self, rule_id: Uuid) -> Result<serde_json::Value, sqlx::Error> {
+        let rule = self
+            .get_rule_v17(rule_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let metrics = self.get_rule_v17_performance_metrics(rule_id).await?;
@@ -6293,7 +6495,9 @@ impl AutomationRuleService {
         &self,
         rule_id: Uuid,
     ) -> Result<Vec<RuleRecommendation>, sqlx::Error> {
-        let rule = self.get_rule_v17(rule_id).await?
+        let rule = self
+            .get_rule_v17(rule_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let mut recommendations = Vec::new();
@@ -6302,7 +6506,8 @@ impl AutomationRuleService {
             recommendations.push(RuleRecommendation {
                 rule_id,
                 recommendation_type: "never_triggered".into(),
-                description: "Rule has never been triggered. Consider reviewing trigger conditions.".into(),
+                description:
+                    "Rule has never been triggered. Consider reviewing trigger conditions.".into(),
                 confidence: 0.9,
                 suggested_changes: serde_json::json!({
                     "action": "review_trigger",
@@ -6313,7 +6518,10 @@ impl AutomationRuleService {
             recommendations.push(RuleRecommendation {
                 rule_id,
                 recommendation_type: "low_success_rate".into(),
-                description: format!("Rule has a low success rate of {:.1}%. Consider reviewing conditions.", rule.success_rate),
+                description: format!(
+                    "Rule has a low success rate of {:.1}%. Consider reviewing conditions.",
+                    rule.success_rate
+                ),
                 confidence: 0.85,
                 suggested_changes: serde_json::json!({
                     "action": "review_conditions",
@@ -6340,7 +6548,10 @@ impl AutomationRuleService {
             recommendations.push(RuleRecommendation {
                 rule_id,
                 recommendation_type: "slow_execution".into(),
-                description: format!("Average execution time is {}ms. Consider optimizing actions.", rule.avg_execution_time_ms),
+                description: format!(
+                    "Average execution time is {}ms. Consider optimizing actions.",
+                    rule.avg_execution_time_ms
+                ),
                 confidence: 0.8,
                 suggested_changes: serde_json::json!({
                     "action": "optimize_actions",
@@ -6647,9 +6858,10 @@ impl AutomationRuleService {
         rule_id: Uuid,
         context: &serde_json::Value,
     ) -> Result<RuleExecutionRecord, sqlx::Error> {
-        let rule = self.get_rule_v18(rule_id).await?.ok_or_else(|| {
-            sqlx::Error::RowNotFound
-        })?;
+        let rule = self
+            .get_rule_v18(rule_id)
+            .await?
+            .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let start_time = std::time::Instant::now();
 
@@ -6672,17 +6884,20 @@ impl AutomationRuleService {
         let all_matched = failed_conditions.is_empty();
 
         let mut actions_executed = Vec::new();
-        if all_matched
-            && let Some(action_list) = rule.actions.as_array() {
-                for action in action_list {
-                    if let Some(action_type) = action.get("type").and_then(|v| v.as_str()) {
-                        actions_executed.push(action_type.to_string());
-                    }
+        if all_matched && let Some(action_list) = rule.actions.as_array() {
+            for action in action_list {
+                if let Some(action_type) = action.get("type").and_then(|v| v.as_str()) {
+                    actions_executed.push(action_type.to_string());
                 }
             }
+        }
 
         let elapsed_ms = start_time.elapsed().as_millis() as i32;
-        let status = if all_matched { ExecutionResult::Matched } else { ExecutionResult::NotMatched };
+        let status = if all_matched {
+            ExecutionResult::Matched
+        } else {
+            ExecutionResult::NotMatched
+        };
 
         let new_success_rate = if all_matched {
             (rule.success_rate * 0.9) + (100.0 * 0.1)
@@ -6823,7 +7038,9 @@ impl AutomationRuleService {
         &self,
         rule_id: Uuid,
     ) -> Result<Vec<RuleRecommendation>, sqlx::Error> {
-        let rule = self.get_rule_v18(rule_id).await?
+        let rule = self
+            .get_rule_v18(rule_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let metrics = self.get_rule_v18_performance_metrics(rule_id).await?;
@@ -6833,7 +7050,10 @@ impl AutomationRuleService {
             recommendations.push(RuleRecommendation {
                 rule_id,
                 recommendation_type: "slow_execution".into(),
-                description: format!("Average execution time is {}ms. Consider optimizing actions.", rule.avg_execution_time_ms),
+                description: format!(
+                    "Average execution time is {}ms. Consider optimizing actions.",
+                    rule.avg_execution_time_ms
+                ),
                 confidence: 0.8,
                 suggested_changes: serde_json::json!({
                     "action": "optimize_actions",
@@ -6846,7 +7066,8 @@ impl AutomationRuleService {
             recommendations.push(RuleRecommendation {
                 rule_id,
                 recommendation_type: "never_triggered".into(),
-                description: "Rule has never been triggered. Consider reviewing trigger conditions.".into(),
+                description:
+                    "Rule has never been triggered. Consider reviewing trigger conditions.".into(),
                 confidence: 0.9,
                 suggested_changes: serde_json::json!({
                     "action": "review_trigger",
@@ -6857,7 +7078,10 @@ impl AutomationRuleService {
             recommendations.push(RuleRecommendation {
                 rule_id,
                 recommendation_type: "low_success_rate".into(),
-                description: format!("Rule has a low success rate of {:.1}%. Consider reviewing conditions.", rule.success_rate),
+                description: format!(
+                    "Rule has a low success rate of {:.1}%. Consider reviewing conditions.",
+                    rule.success_rate
+                ),
                 confidence: 0.85,
                 suggested_changes: serde_json::json!({
                     "action": "review_conditions",
@@ -7010,21 +7234,24 @@ impl AutomationRuleService {
         .fetch_all(&self.pool)
         .await?;
 
-        Ok(rows.into_iter().map(|r| AutomationRuleV19 {
-            id: r.id,
-            repo_id: r.repo_id,
-            name: r.name,
-            trigger_type: r.trigger_type,
-            conditions: r.conditions,
-            actions: r.actions,
-            priority: r.priority,
-            enabled: r.enabled,
-            last_run_at: r.last_run_at,
-            run_count: r.run_count,
-            success_rate: r.success_rate,
-            avg_execution_time_ms: r.avg_execution_time_ms,
-            created_at: r.created_at,
-        }).collect())
+        Ok(rows
+            .into_iter()
+            .map(|r| AutomationRuleV19 {
+                id: r.id,
+                repo_id: r.repo_id,
+                name: r.name,
+                trigger_type: r.trigger_type,
+                conditions: r.conditions,
+                actions: r.actions,
+                priority: r.priority,
+                enabled: r.enabled,
+                last_run_at: r.last_run_at,
+                run_count: r.run_count,
+                success_rate: r.success_rate,
+                avg_execution_time_ms: r.avg_execution_time_ms,
+                created_at: r.created_at,
+            })
+            .collect())
     }
 
     pub async fn list_enabled_rules_v19_for_repo(
@@ -7057,21 +7284,24 @@ impl AutomationRuleService {
         .fetch_all(&self.pool)
         .await?;
 
-        Ok(rows.into_iter().map(|r| AutomationRuleV19 {
-            id: r.id,
-            repo_id: r.repo_id,
-            name: r.name,
-            trigger_type: r.trigger_type,
-            conditions: r.conditions,
-            actions: r.actions,
-            priority: r.priority,
-            enabled: r.enabled,
-            last_run_at: r.last_run_at,
-            run_count: r.run_count,
-            success_rate: r.success_rate,
-            avg_execution_time_ms: r.avg_execution_time_ms,
-            created_at: r.created_at,
-        }).collect())
+        Ok(rows
+            .into_iter()
+            .map(|r| AutomationRuleV19 {
+                id: r.id,
+                repo_id: r.repo_id,
+                name: r.name,
+                trigger_type: r.trigger_type,
+                conditions: r.conditions,
+                actions: r.actions,
+                priority: r.priority,
+                enabled: r.enabled,
+                last_run_at: r.last_run_at,
+                run_count: r.run_count,
+                success_rate: r.success_rate,
+                avg_execution_time_ms: r.avg_execution_time_ms,
+                created_at: r.created_at,
+            })
+            .collect())
     }
 
     pub async fn update_rule_v19(
@@ -7148,9 +7378,10 @@ impl AutomationRuleService {
         rule_id: Uuid,
         context: &serde_json::Value,
     ) -> Result<RuleExecutionRecord, sqlx::Error> {
-        let rule = self.get_rule_v19(rule_id).await?.ok_or_else(|| {
-            sqlx::Error::RowNotFound
-        })?;
+        let rule = self
+            .get_rule_v19(rule_id)
+            .await?
+            .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let start_time = std::time::Instant::now();
 
@@ -7173,17 +7404,20 @@ impl AutomationRuleService {
         let all_matched = failed_conditions.is_empty();
 
         let mut actions_executed = Vec::new();
-        if all_matched
-            && let Some(action_list) = rule.actions.as_array() {
-                for action in action_list {
-                    if let Some(action_type) = action.get("type").and_then(|v| v.as_str()) {
-                        actions_executed.push(action_type.to_string());
-                    }
+        if all_matched && let Some(action_list) = rule.actions.as_array() {
+            for action in action_list {
+                if let Some(action_type) = action.get("type").and_then(|v| v.as_str()) {
+                    actions_executed.push(action_type.to_string());
                 }
             }
+        }
 
         let elapsed_ms = start_time.elapsed().as_millis() as i32;
-        let status = if all_matched { ExecutionResult::Matched } else { ExecutionResult::NotMatched };
+        let status = if all_matched {
+            ExecutionResult::Matched
+        } else {
+            ExecutionResult::NotMatched
+        };
 
         let new_success_rate = if all_matched {
             (rule.success_rate * 0.9) + (100.0 * 0.1)
@@ -7297,28 +7531,33 @@ impl AutomationRuleService {
         .fetch_all(&self.pool)
         .await?;
 
-        Ok(rows.into_iter().map(|r| AutomationRuleV19 {
-            id: r.id,
-            repo_id: r.repo_id,
-            name: r.name,
-            trigger_type: r.trigger_type,
-            conditions: r.conditions,
-            actions: r.actions,
-            priority: r.priority,
-            enabled: r.enabled,
-            last_run_at: r.last_run_at,
-            run_count: r.run_count,
-            success_rate: r.success_rate,
-            avg_execution_time_ms: r.avg_execution_time_ms,
-            created_at: r.created_at,
-        }).collect())
+        Ok(rows
+            .into_iter()
+            .map(|r| AutomationRuleV19 {
+                id: r.id,
+                repo_id: r.repo_id,
+                name: r.name,
+                trigger_type: r.trigger_type,
+                conditions: r.conditions,
+                actions: r.actions,
+                priority: r.priority,
+                enabled: r.enabled,
+                last_run_at: r.last_run_at,
+                run_count: r.run_count,
+                success_rate: r.success_rate,
+                avg_execution_time_ms: r.avg_execution_time_ms,
+                created_at: r.created_at,
+            })
+            .collect())
     }
 
     pub async fn get_rule_v19_optimization_suggestions(
         &self,
         rule_id: Uuid,
     ) -> Result<Vec<RuleRecommendation>, sqlx::Error> {
-        let rule = self.get_rule_v19(rule_id).await?
+        let rule = self
+            .get_rule_v19(rule_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let metrics = self.get_rule_v19_performance_metrics(rule_id).await?;
@@ -7328,7 +7567,10 @@ impl AutomationRuleService {
             recommendations.push(RuleRecommendation {
                 rule_id,
                 recommendation_type: "slow_execution".into(),
-                description: format!("Average execution time is {}ms. Consider optimizing actions.", rule.avg_execution_time_ms),
+                description: format!(
+                    "Average execution time is {}ms. Consider optimizing actions.",
+                    rule.avg_execution_time_ms
+                ),
                 confidence: 0.8,
                 suggested_changes: serde_json::json!({
                     "action": "optimize_actions",
@@ -7341,7 +7583,8 @@ impl AutomationRuleService {
             recommendations.push(RuleRecommendation {
                 rule_id,
                 recommendation_type: "never_triggered".into(),
-                description: "Rule has never been triggered. Consider reviewing trigger conditions.".into(),
+                description:
+                    "Rule has never been triggered. Consider reviewing trigger conditions.".into(),
                 confidence: 0.9,
                 suggested_changes: serde_json::json!({
                     "action": "review_trigger",
@@ -7352,7 +7595,10 @@ impl AutomationRuleService {
             recommendations.push(RuleRecommendation {
                 rule_id,
                 recommendation_type: "low_success_rate".into(),
-                description: format!("Rule has a low success rate of {:.1}%. Consider reviewing conditions.", rule.success_rate),
+                description: format!(
+                    "Rule has a low success rate of {:.1}%. Consider reviewing conditions.",
+                    rule.success_rate
+                ),
                 confidence: 0.85,
                 suggested_changes: serde_json::json!({
                     "action": "review_conditions",
@@ -7488,9 +7734,10 @@ impl AutomationRuleService {
         rule_id: Uuid,
         context: &serde_json::Value,
     ) -> Result<RuleExecutionRecord, sqlx::Error> {
-        let rule = self.get_rule_v20(rule_id).await?.ok_or_else(|| {
-            sqlx::Error::RowNotFound
-        })?;
+        let rule = self
+            .get_rule_v20(rule_id)
+            .await?
+            .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let start_time = std::time::Instant::now();
 
@@ -7513,17 +7760,20 @@ impl AutomationRuleService {
         let all_matched = failed_conditions.is_empty();
 
         let mut actions_executed = Vec::new();
-        if all_matched
-            && let Some(action_list) = rule.actions.as_array() {
-                for action in action_list {
-                    if let Some(action_type) = action.get("type").and_then(|v| v.as_str()) {
-                        actions_executed.push(action_type.to_string());
-                    }
+        if all_matched && let Some(action_list) = rule.actions.as_array() {
+            for action in action_list {
+                if let Some(action_type) = action.get("type").and_then(|v| v.as_str()) {
+                    actions_executed.push(action_type.to_string());
                 }
             }
+        }
 
         let elapsed_ms = start_time.elapsed().as_millis() as i32;
-        let status = if all_matched { ExecutionResult::Matched } else { ExecutionResult::NotMatched };
+        let status = if all_matched {
+            ExecutionResult::Matched
+        } else {
+            ExecutionResult::NotMatched
+        };
 
         let new_success_rate = if all_matched {
             (rule.success_rate * 0.9) + (100.0 * 0.1)
@@ -7627,7 +7877,9 @@ impl AutomationRuleService {
         &self,
         rule_id: Uuid,
     ) -> Result<Vec<RuleRecommendation>, sqlx::Error> {
-        let rule = self.get_rule_v20(rule_id).await?
+        let rule = self
+            .get_rule_v20(rule_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let metrics = self.get_rule_v20_performance_metrics(rule_id).await?;
@@ -7637,7 +7889,10 @@ impl AutomationRuleService {
             recommendations.push(RuleRecommendation {
                 rule_id,
                 recommendation_type: "slow_execution".into(),
-                description: format!("Rule takes {:.0}ms on average. Consider optimizing conditions or actions.", rule.avg_execution_time_ms as f64),
+                description: format!(
+                    "Rule takes {:.0}ms on average. Consider optimizing conditions or actions.",
+                    rule.avg_execution_time_ms as f64
+                ),
                 confidence: 0.9,
                 suggested_changes: serde_json::json!({
                     "action": "optimize",
@@ -7650,7 +7905,8 @@ impl AutomationRuleService {
             recommendations.push(RuleRecommendation {
                 rule_id,
                 recommendation_type: "never_triggered".into(),
-                description: "Rule has never been triggered. Consider reviewing trigger conditions.".into(),
+                description:
+                    "Rule has never been triggered. Consider reviewing trigger conditions.".into(),
                 confidence: 0.9,
                 suggested_changes: serde_json::json!({
                     "action": "review_trigger",
@@ -7661,7 +7917,10 @@ impl AutomationRuleService {
             recommendations.push(RuleRecommendation {
                 rule_id,
                 recommendation_type: "low_success_rate".into(),
-                description: format!("Rule has a low success rate of {:.1}%. Consider reviewing conditions.", rule.success_rate),
+                description: format!(
+                    "Rule has a low success rate of {:.1}%. Consider reviewing conditions.",
+                    rule.success_rate
+                ),
                 confidence: 0.85,
                 suggested_changes: serde_json::json!({
                     "action": "review_conditions",
@@ -7804,9 +8063,10 @@ impl AutomationRuleService {
         rule_id: Uuid,
         context: &serde_json::Value,
     ) -> Result<RuleExecutionRecord, sqlx::Error> {
-        let rule = self.get_rule_v21(rule_id).await?.ok_or_else(|| {
-            sqlx::Error::RowNotFound
-        })?;
+        let rule = self
+            .get_rule_v21(rule_id)
+            .await?
+            .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let start_time = std::time::Instant::now();
 
@@ -7829,17 +8089,20 @@ impl AutomationRuleService {
         let all_matched = failed_conditions.is_empty();
 
         let mut actions_executed = Vec::new();
-        if all_matched
-            && let Some(action_list) = rule.actions.as_array() {
-                for action in action_list {
-                    if let Some(action_type) = action.get("type").and_then(|v| v.as_str()) {
-                        actions_executed.push(action_type.to_string());
-                    }
+        if all_matched && let Some(action_list) = rule.actions.as_array() {
+            for action in action_list {
+                if let Some(action_type) = action.get("type").and_then(|v| v.as_str()) {
+                    actions_executed.push(action_type.to_string());
                 }
             }
+        }
 
         let elapsed_ms = start_time.elapsed().as_millis() as i32;
-        let status = if all_matched { ExecutionResult::Matched } else { ExecutionResult::NotMatched };
+        let status = if all_matched {
+            ExecutionResult::Matched
+        } else {
+            ExecutionResult::NotMatched
+        };
 
         let new_success_rate = if all_matched {
             (rule.success_rate * 0.9) + (100.0 * 0.1)
@@ -7943,7 +8206,9 @@ impl AutomationRuleService {
         &self,
         rule_id: Uuid,
     ) -> Result<Vec<RuleRecommendation>, sqlx::Error> {
-        let rule = self.get_rule_v21(rule_id).await?
+        let rule = self
+            .get_rule_v21(rule_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let metrics = self.get_rule_v21_performance_metrics(rule_id).await?;
@@ -7953,7 +8218,10 @@ impl AutomationRuleService {
             recommendations.push(RuleRecommendation {
                 rule_id,
                 recommendation_type: "slow_execution".into(),
-                description: format!("Rule takes {:.0}ms on average. Consider optimizing conditions or actions.", rule.avg_execution_time_ms as f64),
+                description: format!(
+                    "Rule takes {:.0}ms on average. Consider optimizing conditions or actions.",
+                    rule.avg_execution_time_ms as f64
+                ),
                 confidence: 0.9,
                 suggested_changes: serde_json::json!({
                     "action": "optimize",
@@ -7966,7 +8234,8 @@ impl AutomationRuleService {
             recommendations.push(RuleRecommendation {
                 rule_id,
                 recommendation_type: "never_triggered".into(),
-                description: "Rule has never been triggered. Consider reviewing trigger conditions.".into(),
+                description:
+                    "Rule has never been triggered. Consider reviewing trigger conditions.".into(),
                 confidence: 0.9,
                 suggested_changes: serde_json::json!({
                     "action": "review_trigger",
@@ -7977,7 +8246,10 @@ impl AutomationRuleService {
             recommendations.push(RuleRecommendation {
                 rule_id,
                 recommendation_type: "low_success_rate".into(),
-                description: format!("Rule has a low success rate of {:.1}%. Consider reviewing conditions.", rule.success_rate),
+                description: format!(
+                    "Rule has a low success rate of {:.1}%. Consider reviewing conditions.",
+                    rule.success_rate
+                ),
                 confidence: 0.85,
                 suggested_changes: serde_json::json!({
                     "action": "review_conditions",
@@ -8120,9 +8392,10 @@ impl AutomationRuleService {
         rule_id: Uuid,
         context: &serde_json::Value,
     ) -> Result<RuleExecutionRecord, sqlx::Error> {
-        let rule = self.get_rule_v22(rule_id).await?.ok_or_else(|| {
-            sqlx::Error::RowNotFound
-        })?;
+        let rule = self
+            .get_rule_v22(rule_id)
+            .await?
+            .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let start_time = std::time::Instant::now();
 
@@ -8145,17 +8418,20 @@ impl AutomationRuleService {
         let all_matched = failed_conditions.is_empty();
 
         let mut actions_executed = Vec::new();
-        if all_matched
-            && let Some(action_list) = rule.actions.as_array() {
-                for action in action_list {
-                    if let Some(action_type) = action.get("type").and_then(|v| v.as_str()) {
-                        actions_executed.push(action_type.to_string());
-                    }
+        if all_matched && let Some(action_list) = rule.actions.as_array() {
+            for action in action_list {
+                if let Some(action_type) = action.get("type").and_then(|v| v.as_str()) {
+                    actions_executed.push(action_type.to_string());
                 }
             }
+        }
 
         let elapsed_ms = start_time.elapsed().as_millis() as i32;
-        let status = if all_matched { ExecutionResult::Matched } else { ExecutionResult::NotMatched };
+        let status = if all_matched {
+            ExecutionResult::Matched
+        } else {
+            ExecutionResult::NotMatched
+        };
 
         let new_success_rate = if all_matched {
             (rule.success_rate * 0.9) + (100.0 * 0.1)
@@ -8259,7 +8535,9 @@ impl AutomationRuleService {
         &self,
         rule_id: Uuid,
     ) -> Result<Vec<RuleRecommendation>, sqlx::Error> {
-        let rule = self.get_rule_v22(rule_id).await?
+        let rule = self
+            .get_rule_v22(rule_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let metrics = self.get_rule_v22_performance_metrics(rule_id).await?;
@@ -8269,7 +8547,10 @@ impl AutomationRuleService {
             recommendations.push(RuleRecommendation {
                 rule_id,
                 recommendation_type: "slow_execution".into(),
-                description: format!("Rule takes {:.0}ms on average. Consider optimizing conditions or actions.", rule.avg_execution_time_ms as f64),
+                description: format!(
+                    "Rule takes {:.0}ms on average. Consider optimizing conditions or actions.",
+                    rule.avg_execution_time_ms as f64
+                ),
                 confidence: 0.9,
                 suggested_changes: serde_json::json!({
                     "action": "optimize",
@@ -8282,7 +8563,8 @@ impl AutomationRuleService {
             recommendations.push(RuleRecommendation {
                 rule_id,
                 recommendation_type: "never_triggered".into(),
-                description: "Rule has never been triggered. Consider reviewing trigger conditions.".into(),
+                description:
+                    "Rule has never been triggered. Consider reviewing trigger conditions.".into(),
                 confidence: 0.9,
                 suggested_changes: serde_json::json!({
                     "action": "review_trigger",
@@ -8293,7 +8575,10 @@ impl AutomationRuleService {
             recommendations.push(RuleRecommendation {
                 rule_id,
                 recommendation_type: "low_success_rate".into(),
-                description: format!("Rule has a low success rate of {:.1}%. Consider reviewing conditions.", rule.success_rate),
+                description: format!(
+                    "Rule has a low success rate of {:.1}%. Consider reviewing conditions.",
+                    rule.success_rate
+                ),
                 confidence: 0.85,
                 suggested_changes: serde_json::json!({
                     "action": "review_conditions",
@@ -8365,9 +8650,7 @@ impl AutomationRuleService {
         Ok(row)
     }
 
-    pub async fn list_rule_templates(
-        &self,
-    ) -> Result<Vec<AutomationRuleTemplateV20>, sqlx::Error> {
+    pub async fn list_rule_templates(&self) -> Result<Vec<AutomationRuleTemplateV20>, sqlx::Error> {
         let rows = sqlx::query_as::<_, AutomationRuleTemplateV20>(
             r#"SELECT id, name, description, category, rule_definition, usage_count, rating, created_at
              FROM automation_rule_templates_v20 ORDER BY rating DESC, usage_count DESC"#,
@@ -8475,10 +8758,7 @@ impl AutomationRuleService {
         Ok(row)
     }
 
-    async fn recalculate_rule_template_rating(
-        &self,
-        template_id: Uuid,
-    ) -> Result<(), sqlx::Error> {
+    async fn recalculate_rule_template_rating(&self, template_id: Uuid) -> Result<(), sqlx::Error> {
         #[derive(sqlx::FromRow)]
         struct RatingAvg {
             avg_rating: Option<f64>,
@@ -8518,14 +8798,13 @@ impl AutomationRuleService {
         Ok(rows)
     }
 
-    pub async fn record_rule_template_usage(
-        &self,
-        template_id: Uuid,
-    ) -> Result<(), sqlx::Error> {
-        sqlx::query("UPDATE automation_rule_templates_v20 SET usage_count = usage_count + 1 WHERE id = $1")
-            .bind(template_id)
-            .execute(&self.pool)
-            .await?;
+    pub async fn record_rule_template_usage(&self, template_id: Uuid) -> Result<(), sqlx::Error> {
+        sqlx::query(
+            "UPDATE automation_rule_templates_v20 SET usage_count = usage_count + 1 WHERE id = $1",
+        )
+        .bind(template_id)
+        .execute(&self.pool)
+        .await?;
 
         Ok(())
     }
@@ -8534,7 +8813,9 @@ impl AutomationRuleService {
         &self,
         template_id: Uuid,
     ) -> Result<Vec<RuleRecommendation>, sqlx::Error> {
-        let template = self.get_rule_template(template_id).await?
+        let template = self
+            .get_rule_template(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let mut recommendations = Vec::new();
@@ -8594,10 +8875,14 @@ impl AutomationRuleService {
         repo_id: Uuid,
         name: &str,
     ) -> Result<AutomationRuleV22, sqlx::Error> {
-        let template = self.get_rule_template(template_id).await?
+        let template = self
+            .get_rule_template(template_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
-        let trigger_type = template.rule_definition.get("trigger_type")
+        let trigger_type = template
+            .rule_definition
+            .get("trigger_type")
             .and_then(|v| v.as_str())
             .unwrap_or("manual")
             .to_string();
@@ -8915,9 +9200,14 @@ impl AutomationRuleService {
             suggestions.push(AutomationRuleOptimizationSuggestion {
                 rule_id,
                 suggestion_type: "error_handling".into(),
-                description: "Error rate exceeds 10%. Review action implementations and add retry logic.".into(),
+                description:
+                    "Error rate exceeds 10%. Review action implementations and add retry logic."
+                        .into(),
                 impact: "high".into(),
-                estimated_improvement: Some(format!("Current error rate: {:.1}%", analytics.error_rate)),
+                estimated_improvement: Some(format!(
+                    "Current error rate: {:.1}%",
+                    analytics.error_rate
+                )),
             });
         }
 
@@ -8925,9 +9215,13 @@ impl AutomationRuleService {
             suggestions.push(AutomationRuleOptimizationSuggestion {
                 rule_id,
                 suggestion_type: "performance".into(),
-                description: "Average execution time exceeds 5s. Consider simplifying action chain.".into(),
+                description:
+                    "Average execution time exceeds 5s. Consider simplifying action chain.".into(),
                 impact: "medium".into(),
-                estimated_improvement: Some(format!("Current avg: {:.0}ms", analytics.avg_duration_ms)),
+                estimated_improvement: Some(format!(
+                    "Current avg: {:.0}ms",
+                    analytics.avg_duration_ms
+                )),
             });
         }
 
@@ -8943,7 +9237,8 @@ impl AutomationRuleService {
         let analytics = self.get_rule_performance_analytics_v24(rule_id).await?;
 
         let cost_per_ms = 0.000001; // $0.000001 per ms estimate
-        let estimated_compute_cost_usd = analytics.avg_duration_ms * analytics.total_executions as f64 * cost_per_ms;
+        let estimated_compute_cost_usd =
+            analytics.avg_duration_ms * analytics.total_executions as f64 * cost_per_ms;
         let cost_per_execution_usd = analytics.avg_duration_ms * cost_per_ms;
 
         let recommendation = if cost_per_execution_usd > 0.01 {

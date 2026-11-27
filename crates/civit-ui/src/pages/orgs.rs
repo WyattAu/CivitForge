@@ -42,8 +42,18 @@ impl OrgResponse {
 
 #[component]
 fn OrgCard(org: OrgResponse) -> impl IntoView {
-    let display = if org.display_name.is_empty() { org.name.clone() } else { org.display_name.clone() };
-    let initial: String = org.name.chars().next().unwrap_or_default().to_uppercase().collect();
+    let display = if org.display_name.is_empty() {
+        org.name.clone()
+    } else {
+        org.display_name.clone()
+    };
+    let initial: String = org
+        .name
+        .chars()
+        .next()
+        .unwrap_or_default()
+        .to_uppercase()
+        .collect();
     let badge_color = org.badge_color();
     let badge_text = org.visibility.clone();
     let href = format!("/orgs/{}", org.id);

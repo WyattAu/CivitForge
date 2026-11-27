@@ -119,15 +119,11 @@ impl BackupEncryptionService {
         Ok(result.rows_affected() > 0)
     }
 
-    pub async fn delete_keys_for_backup(
-        &self,
-        backup_id: Uuid,
-    ) -> Result<u64, sqlx::Error> {
-        let result =
-            sqlx::query("DELETE FROM backup_encryption_keys WHERE backup_id = $1")
-                .bind(backup_id)
-                .execute(&self.pool)
-                .await?;
+    pub async fn delete_keys_for_backup(&self, backup_id: Uuid) -> Result<u64, sqlx::Error> {
+        let result = sqlx::query("DELETE FROM backup_encryption_keys WHERE backup_id = $1")
+            .bind(backup_id)
+            .execute(&self.pool)
+            .await?;
 
         Ok(result.rows_affected())
     }

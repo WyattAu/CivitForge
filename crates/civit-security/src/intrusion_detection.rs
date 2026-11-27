@@ -170,10 +170,7 @@ impl IntrusionDetectionService {
         Ok(row.into())
     }
 
-    pub async fn get_detection(
-        &self,
-        id: Uuid,
-    ) -> Result<Option<IntrusionDetection>, sqlx::Error> {
+    pub async fn get_detection(&self, id: Uuid) -> Result<Option<IntrusionDetection>, sqlx::Error> {
         let row = sqlx::query_as::<_, DetectionRow>(
             r#"SELECT id, detection_type, severity, source_ip, target, message, status, created_at
              FROM intrusion_detections WHERE id = $1"#,
@@ -264,10 +261,7 @@ impl IntrusionDetectionService {
         Ok(row.into())
     }
 
-    pub async fn resolve_incident(
-        &self,
-        id: Uuid,
-    ) -> Result<IntrusionIncident, sqlx::Error> {
+    pub async fn resolve_incident(&self, id: Uuid) -> Result<IntrusionIncident, sqlx::Error> {
         let row = sqlx::query_as::<_, IncidentRow>(
             r#"UPDATE intrusion_incidents SET
              resolved = true, resolved_at = NOW()

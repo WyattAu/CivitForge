@@ -222,7 +222,9 @@ impl EnvironmentDeploymentService {
         deployed_by: Uuid,
         request: RollbackDeploymentRequest,
     ) -> Result<EnvironmentDeploymentHistory, sqlx::Error> {
-        let original = self.get_deployment(request.deployment_id).await?
+        let original = self
+            .get_deployment(request.deployment_id)
+            .await?
             .ok_or_else(|| sqlx::Error::RowNotFound)?;
 
         let metadata = if let Some(reason) = &request.reason {
@@ -382,7 +384,8 @@ mod tests {
 
     #[test]
     fn test_rollback_request_deserialize() {
-        let json = r#"{"deployment_id": "550e8400-e29b-41d4-a716-446655440000", "reason": "Bug fix"}"#;
+        let json =
+            r#"{"deployment_id": "550e8400-e29b-41d4-a716-446655440000", "reason": "Bug fix"}"#;
         let req: RollbackDeploymentRequest = serde_json::from_str(json).unwrap();
         assert_eq!(req.reason, Some("Bug fix".to_string()));
     }

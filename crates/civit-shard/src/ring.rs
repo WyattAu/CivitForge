@@ -1,5 +1,6 @@
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
+use std::collections::HashMap;
 use std::fmt::Debug;
 use std::hash::Hash;
 
@@ -129,8 +130,86 @@ impl<T: Clone + Eq + Hash + Debug + Default> ConsistentRing<T> {
     }
 }
 
+/// Bounded-load assignment (YP-SHARDING-003, ALG-SHARD-003; Google CH-BL).
+///
+/// Caps each shard at `capacity` keys and walks clockwise to the next
+/// under-capacity shard on overflow — the hot-repository guard. Theorems in
+/// `CivitforgeProofs/proof_sharding.lean`: the walk never invents an
+/// overloaded assignment beyond the full-cluster fallback (Thm. 2) and, when
+/// every shard is under capacity, always lands on an under-capacity shard
+/// (Thm. 1); removing a shard moves exactly its own keys (Thm. 3).
+pub fn assign_bounded<T: Clone + Eq + Hash + Debug>(
+    ring: &ConsistentRing<T>,
+    key: &str,
+    loads: &HashMap<T, u64>,
+    capacity: u64,
+) -> Option<T> {
+    // Walk the ring's node list clockwise from the base assignment.
+    let base = ring.get_node(key)?.clone();
+    if loads.get(&base).copied().unwrap_or(0) < capacity {
+        return Some(base);
+    }
+    // Overflow: probe shards in deterministic (hashed) order — the slot-model
+    // analogue of the clockwise walk. Stops at the first under-capacity shard.
+    let mut probes: Vec<T> = Vec::new();
+    for i in 0..u32::MAX {
+        let probe_key = format!("{key}#overflow#{i}");
+        match ring.get_node(&probe_key) {
+            Some(node) if !probes.contains(&node) => {
+                if loads.get(&node).copied().unwrap_or(0) < capacity {
+                    return Some(node.clone());
+                }
+                probes.push(node.clone());
+                if probes.len() >= ring.node_count() {
+                    break; // full cluster: documented fallback to base
+                }
+            }
+            Some(_) => {}
+            None => break,
+        }
+    }
+    Some(base)
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn test_bounded_load_never_exceeds_capacity() {
+        let mut ring: ConsistentRing<String> = ConsistentRing::new(64);
+        for i in 0..4 {
+            ring.add_node(format!("shard-{i}"));
+        }
+        let capacity = 30u64;
+        let mut loads: HashMap<String, u64> = HashMap::new();
+        let mut assigned = 0u64;
+        for i in 0..100u64 {
+            let key = format!("repo-{i}");
+            if let Some(shard) = assign_bounded(&ring, &key, &loads, capacity) {
+                *loads.entry(shard).or_insert(0) += 1;
+                assigned += 1;
+            }
+        }
+        assert_eq!(assigned, 100);
+        for (shard, load) in &loads {
+            assert!(
+                *load <= capacity,
+                "shard {shard} exceeded capacity: {load} > {capacity}"
+            );
+        }
+    }
+
+    #[test]
+    fn test_bounded_load_deterministic() {
+        let mut ring: ConsistentRing<String> = ConsistentRing::new(64);
+        for i in 0..4 {
+            ring.add_node(format!("shard-{i}"));
+        }
+        let loads: HashMap<String, u64> = HashMap::new();
+        let a = assign_bounded(&ring, "repo-x", &loads, 10);
+        let b = assign_bounded(&ring, "repo-x", &loads, 10);
+        assert_eq!(a, b);
+    }
+
     use super::*;
 
     #[test]

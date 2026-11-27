@@ -13,6 +13,9 @@ CREATE TABLE IF NOT EXISTS automation_rule_templates_v20 (
 CREATE INDEX IF NOT EXISTS idx_automation_rule_templates_v20_category ON automation_rule_templates_v20(category);
 CREATE INDEX IF NOT EXISTS idx_automation_rule_templates_v20_rating ON automation_rule_templates_v20(rating DESC);
 CREATE INDEX IF NOT EXISTS idx_automation_rule_templates_v20_usage ON automation_rule_templates_v20(usage_count DESC);
+-- pg_trgm is required for the trigram index below; the extension ships in
+-- postgres-contrib but is not enabled by default in a fresh database.
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
 CREATE INDEX IF NOT EXISTS idx_automation_rule_templates_v20_name_search ON automation_rule_templates_v20 USING gin(name gin_trgm_ops);
 
 CREATE TABLE IF NOT EXISTS automation_rule_template_ratings_v20 (

@@ -13,15 +13,7 @@ macro_rules! typed_id {
     ($name:ident, $doc:expr) => {
         #[doc = $doc]
         #[derive(
-            Debug,
-            Clone,
-            Copy,
-            PartialEq,
-            Eq,
-            Hash,
-            Serialize,
-            Deserialize,
-            typed_id_new::TypedId,
+            Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, typed_id_new::TypedId,
         )]
         #[serde(transparent)]
         pub struct $name(uuid::Uuid);

@@ -177,7 +177,13 @@ pub async fn get_cache_stats(
     repo_id: Uuid,
 ) -> std::result::Result<CacheStats, sqlx::Error> {
     #[allow(clippy::type_complexity)]
-    let row: (Option<i64>, Option<i64>, Option<i64>, Option<f64>, Option<i64>) = sqlx::query_as(
+    let row: (
+        Option<i64>,
+        Option<i64>,
+        Option<i64>,
+        Option<f64>,
+        Option<i64>,
+    ) = sqlx::query_as(
         "SELECT
             COUNT(*) as total_entries,
             COALESCE(SUM(size_bytes), 0) as total_size_bytes,
@@ -221,12 +227,11 @@ pub async fn invalidate_expired_caches(
     pool: &sqlx::PgPool,
     repo_id: Uuid,
 ) -> std::result::Result<i64, sqlx::Error> {
-    let result = sqlx::query(
-        "DELETE FROM pipeline_caches_v2 WHERE repo_id = $1 AND expires_at < NOW()",
-    )
-    .bind(repo_id)
-    .execute(pool)
-    .await?;
+    let result =
+        sqlx::query("DELETE FROM pipeline_caches_v2 WHERE repo_id = $1 AND expires_at < NOW()")
+            .bind(repo_id)
+            .execute(pool)
+            .await?;
     Ok(result.rows_affected() as i64)
 }
 
@@ -361,13 +366,11 @@ pub async fn get_cache_strategy(
     pool: &sqlx::PgPool,
     strategy_id: Uuid,
 ) -> std::result::Result<Option<CacheStrategyResponse>, sqlx::Error> {
-    sqlx::query_as::<_, CacheStrategyRow>(
-        "SELECT * FROM cache_strategies WHERE id = $1",
-    )
-    .bind(strategy_id)
-    .fetch_optional(pool)
-    .await
-    .map(|r| r.map(|r| r.into()))
+    sqlx::query_as::<_, CacheStrategyRow>("SELECT * FROM cache_strategies WHERE id = $1")
+        .bind(strategy_id)
+        .fetch_optional(pool)
+        .await
+        .map(|r| r.map(|r| r.into()))
 }
 
 /// Update a cache strategy.
@@ -454,13 +457,11 @@ pub async fn get_cache_analytics(
     pool: &sqlx::PgPool,
     cache_id: Uuid,
 ) -> std::result::Result<Option<CacheAnalyticsResponse>, sqlx::Error> {
-    sqlx::query_as::<_, CacheAnalyticsRow>(
-        "SELECT * FROM cache_analytics WHERE cache_id = $1",
-    )
-    .bind(cache_id)
-    .fetch_optional(pool)
-    .await
-    .map(|r| r.map(|r| r.into()))
+    sqlx::query_as::<_, CacheAnalyticsRow>("SELECT * FROM cache_analytics WHERE cache_id = $1")
+        .bind(cache_id)
+        .fetch_optional(pool)
+        .await
+        .map(|r| r.map(|r| r.into()))
 }
 
 /// Get cache optimization report (hit rates, sizes, recommendations).
@@ -711,12 +712,11 @@ pub async fn get_cache_performance_insights(
     pool: &sqlx::PgPool,
     cache_id: Uuid,
 ) -> std::result::Result<serde_json::Value, sqlx::Error> {
-    let cache_row: Option<(String, i64, i32)> = sqlx::query_as(
-        "SELECT key, size_bytes, hit_count FROM pipeline_caches_v2 WHERE id = $1",
-    )
-    .bind(cache_id)
-    .fetch_optional(pool)
-    .await?;
+    let cache_row: Option<(String, i64, i32)> =
+        sqlx::query_as("SELECT key, size_bytes, hit_count FROM pipeline_caches_v2 WHERE id = $1")
+            .bind(cache_id)
+            .fetch_optional(pool)
+            .await?;
 
     let analysis_rows: Vec<(i32, i32, i64)> = sqlx::query_as(
         "SELECT hit_count, miss_count, avg_hit_size_bytes FROM cache_hit_analysis \
@@ -1583,7 +1583,10 @@ pub async fn get_performance_insights_v18(
     let total_hits: i64 = rows.iter().map(|r| r.hit_count as i64).sum();
     let total_misses: i64 = rows.iter().map(|r| r.miss_count as i64).sum();
     let avg_size: f64 = if !rows.is_empty() {
-        rows.iter().map(|r| r.avg_hit_size_bytes as f64).sum::<f64>() / rows.len() as f64
+        rows.iter()
+            .map(|r| r.avg_hit_size_bytes as f64)
+            .sum::<f64>()
+            / rows.len() as f64
     } else {
         0.0
     };
