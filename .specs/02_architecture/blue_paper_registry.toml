@@ -106,6 +106,10 @@ files = [
     "proof_dag_sync.lean",
     "proof_rbac.lean",
     "proof_rag.lean",
+    "CivitforgeProofs/proof_runner.lean",
+    "CivitforgeProofs/proof_auth_jwt.lean",
+    "CivitforgeProofs/proof_crypto.lean",
+    "CivitforgeProofs/proof_pipeline.lean",
 ]
 
 [traceability]

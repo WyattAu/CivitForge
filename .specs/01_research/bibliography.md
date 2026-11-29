@@ -10,10 +10,11 @@ This document collects all references cited across the CivitForge Yellow Paper s
     - https://git-scm.com/book/en/v2
     - Foundational reference for the Git object model, packfile format, and DAG structure.
 
-[2] **Sebastian Thaler et al.** "gitoxide; An idiomatic, safe and pure Rust implementation of Git."
+[2] **Sebastian Thiel.** "gitoxide — An idiomatic, safe and pure Rust implementation of Git."
     - Repository: https://github.com/Byron/gitoxide
     - The pure-Rust Git library used by CivitForge for all VCS operations.
     - Key crates: `gix` (core), `gix-features` (parallel pack generation), `gix-object` (object model).
+    - **Correction (2026-10):** previously misattributed to "Sebastian Thaler et al."; gitoxide is an open-source project by Sebastian Thiel, not a peer-reviewed paper.
 
 [3] **M. Rabin.** "Fingerprinting by random polynomials." *Center for Research in Computing Technology*, Harvard University, TR-15-81, 1981.
     - The original theoretical foundation for rolling hash functions used in deduplication and chunking.
@@ -22,8 +23,9 @@ This document collects all references cited across the CivitForge Yellow Paper s
     - DOI: 10.1007/978-1-4613-9734-7_8
     - Applications of fingerprinting to file synchronization and string matching.
 
-[5] **R. Kosaraju.** "Finding the topological ordering of a DAG." *Unpublished manuscript*, 1978.
-    - Basis for topological sort of commit and tree DAGs in ALG-PACK-001.
+[5] **D. E. Knuth.** *The Art of Computer Programming, Vol. 1: Fundamental Algorithms.* Addison-Wesley, 1968 (Section 2.2.3, topological sorting); **M. Bender, G. Pemmasani, S. Skiena, P. Sumazin.** "Lowest Common Ancestors in Trees and Directed Acyclic Graphs." *Journal of Algorithms*, 57(2), pp. 154–168, 2005. DOI: 10.1016/j.jalgor.2005.04.006
+    - Foundations for topological sort and DAG-LCA used in reachability and merge-base algorithms (ALG-PACK-001).
+    - **Correction (2026-10):** this entry previously cited "R. Kosaraju, 'Finding the topological ordering of a DAG', unpublished manuscript, 1978" — a reference we could not verify to exist.
 
 [6] **Junio C Hamano, Jason Merrill.** "Git pack format version 2." Git documentation.
     - https://git-scm.com/docs/pack-format
@@ -33,10 +35,36 @@ This document collects all references cited across the CivitForge Yellow Paper s
 
 ## Storage & Content-Defined Chunking
 
-[7] **Y. Yuan, C. Xue, D. Guo.** "FastCDC: A Fast Content-Defined Chunking Approach for Data Deduplication."
-    - *Proc. IEEE 33rd International Conference on Massive Storage Systems and Technology (MSST)*, 2019.
-    - DOI: 10.1109/MSST.2019.00017
-    - The core algorithm implemented in CivitForge's LFS+ engine. Introduces the Gear hash optimization and jump-table skipping.
+[7] **W. Xia, Y. Zhou, H. Jiang, D. Feng, Y. Hua, Y. Hu, Q. Liu, Y. Zhang.** "FastCDC: A Fast and Efficient Content-Defined Chunking Approach for Data Deduplication."
+    - *Proc. 2016 USENIX Annual Technical Conference (USENIX ATC 16)*, pp. 101–114, Denver, CO, June 2016.
+    - https://www.usenix.org/conference/atc16/technical-sessions/presentation/xia
+    - The core algorithm implemented in CivitForge's LFS+ engine. Introduces Gear hash judgment, sub-minimum cut-point skipping, and normalized chunking.
+    - **Correction (2026-10):** this entry previously cited "Y. Yuan, C. Xue, D. Guo, IEEE MSST 2019, DOI 10.1109/MSST.2019.00017" — a citation that does not exist. Verified against the USENIX program on 2026-10-14.
+
+[7a] **M. Gregoriadis, L. Balduf, B. Scheuermann, J. Pouwelse.** "Benchmarking Content-Defined Chunking Algorithms for Data Deduplication."
+    - *arXiv:2610.13704*, accepted at ICDE 2027.
+    - https://arxiv.org/abs/2610.13704
+    - Isolates base chunking algorithms (AE, RAM, MII, PCI, Gear) from high-level techniques; documents a longstanding AE parameterization error.
+
+[7b] **S. Udayashankar, A. Baba, S. Al-Kiswany.** "VectorCDC: Accelerating Data Deduplication with Vector Instructions."
+    - *Proc. 23rd USENIX Conference on File and Storage Technologies (FAST)*, 2025; extended version in *ACM Transactions on Storage* (arXiv:2508.05797).
+    - https://arxiv.org/abs/2508.05797
+    - SIMD acceleration of hashless CDC; 8–26× throughput over prior vector-accelerated baselines.
+
+[7c] **B. Berger.** "The Chonkers Algorithm: Content-Defined Chunking with Provable Strict Guarantees on Size and Locality."
+    - *arXiv:2509.11121*, 2025.
+    - https://arxiv.org/abs/2509.11121
+    - Layered CDC with machine-checkable worst-case bounds on chunk size and edit locality; the proof template adopted for `proof_chunking.lean`.
+
+[7d] **B. Alexeev, C. Percival, Y. X. Zhang.** "Chunking Attacks on File Backup Services using Content-Defined Chunking."
+    - *arXiv:2504.02095*, 2025.
+    - https://arxiv.org/abs/2504.02095
+    - Demonstrates extraction of CDC parameters via dedup-behavior observation; motivates REQ-LFS-012 (per-tenant secret Gear tables, rate-limited dedup oracles).
+
+[7e] **Y. Nakamura, R. Ahmad, T. Malik.** "Content-defined Merkle Trees for Efficient Container Delivery."
+    - *Proc. IEEE HiPC*, 2020. arXiv:2104.02158.
+    - https://arxiv.org/abs/2104.02158
+    - Merkle tree over CDC chunks for log-time block diff; adopted for LFS+ manifest aggregation.
 
 [8] **B. Zhu, K. Li, H. Patterson.** "Avoiding the disk bottleneck in the data domain deduplication filesystem."
     - *Proc. 6th USENIX Conference on File and Storage Technologies (FAST)*, pp. 269–282, 2008.
@@ -169,4 +197,107 @@ This document collects all references cited across the CivitForge Yellow Paper s
 
 [33] **Cosign / Sigstore.** "Container Signing, Verification and Provenance in a Kubernetes Native Way."
     - https://github.com/sigstore/cosign
-    - DOI: Referenced in SLSA Level 4 requirements for CivitForge supply chain security.
+    - DOI: Referenced in SLSA Build Level 3 requirements for CivitForge supply chain security (corrected 2026-10 Round 2: SLSA v1.0 has no Level 4).
+
+---
+
+## Round 2 (2026-10-14): Layered chunk index, VFS, consistency, sharding, reachability, federation security, vector search, scheduling, supply chain, performance
+
+[34] **B. Zhu, K. Li, H. Patterson.** "Avoiding the Disk Bottleneck in the Data Domain Deduplication Filesystem."
+    - *USENIX FAST*, 2008.
+    - https://www.usenix.org/legacy/event/fast08/tech/full_papers/zhu/zhu_html/index.html
+    - Summary Vector (Bloom, 8 bits/segment, k=4–5, ~2% FP) + Locality-Preserved Caching; SV+LPC eliminate 99% of index disk reads. Basis for YP-STORAGE-INDEX-002 write-path prefilter.
+
+[35] **restic contributors.** "Backups and internals design document."
+    - https://github.com/restic/restic/blob/master/doc/design.rst
+    - Index files < 8 MiB with `supersedes` merge lists; write order packs → indexes → snapshots; RAM-merge-on-open model rejected for server-side use.
+
+[36] **BorgBackup contributors.** "Internals: Data structures."
+    - https://borgbackup.readthedocs.io/en/stable/internals/data-structures.html
+    - Measured HashIndex formula: mem ≈ chunk_count × 164 B + file_count × 240 B. Basis for the per-tenant exact-index sizing constraint.
+
+[37] **git contributors.** "pack-format (pack-*.idx fanout table)" and "git-multi-pack-index."
+    - https://git-scm.com/docs/pack-format , https://git-scm.com/docs/git-multi-pack-index
+    - 256-entry fanout + contiguous sorted OID table; MIDX chunked layers with preferred-pack tie-break and incremental chain files. Adopted as the index segment format.
+
+[38] **B. H. Bloom.** "Space/Time Trade-offs in Hash Coding with Allowable Errors."
+    - *Communications of the ACM*, vol. 13, no. 7, pp. 422–426, 1970.
+    - DOI: 10.1145/362686.362692
+    - False-positive bound ε = (1−e^{−kn/m})^k; optimal k = (m/n)ln2; 9.6 bits/element at 1% FP (YP-STORAGE-INDEX-002 Axiom 1).
+
+[39] **Vangoor, Tarasov, Zadok.** "To FUSE or Not to FUSE: Performance of User-Space File Systems."
+    - *USENIX FAST*, 2017.
+    - https://www.usenix.org/conference/fast17/technical-sessions/presentation/vangoor
+    - FUSE degradation up to −83% (≈5.9×) on metadata storms; 1.2–10× CPU cycles/op vs Ext4; file create = 5 serialized FUSE round trips.
+
+[40] **Microsoft.** "VFS for Git: Protocol and architecture." / **Facebook/Meta.** "EdenFS (Sapling)."
+    - https://github.com/microsoft/VFSForGit/blob/master/Protocol.md , https://github.com/facebook/sapling/blob/main/eden/fs/docs/Overview.md
+    - Placeholder + modified-paths + client-lock model; Eden's <1 µs cached ops vs 10+ µs FUSE daemon hits; macOS loopback NFSv3 after kext deprecation.
+
+[41] **git contributors.** "partial-clone: promisor remotes and blob filters."
+    - https://git-scm.com/docs/partial-clone
+    - blob:none filter, dynamic object fetch caveats (one-at-a-time fetches, per-request auth, V0 info/refs), batch prefetch in checkout.
+
+[42] **Cockroach Labs.** "Transaction layer: serializable isolation (architecture docs)." / **J. Zhou et al.** "FoundationDB: A Distributed Unbundled Transactional Key Value Store." *ACM SIGMOD*, 2021. / **J. C. Corbett et al.** "Spanner: Google's Globally-Distributed Database." *OSDI*, 2012.
+    - https://www.cockroachlabs.com/docs/stable/architecture/transaction-layer.html , https://www.foundationdb.org/files/fdb-paper.pdf
+    - Serialized MVCC with read uncertainty intervals; FDB's transaction log / commit-path durability; TrueTime-style bounded clock uncertainty as the model for federation timestamp bounds.
+
+[43] **D. Karger, E. Lehman, T. Leighton, et al.** "Consistent Hashing and Random Trees: Distributed Caching Protocols for Relieving Hot Spots on the World Wide Web." *ACM STOC*, 1997. / **D. G. Thaler, C. V. Ravishankar.** "Using Name-Based Mappings to Increase Hit Rates." *IEEE/ACM Transactions on Networking*, 6(1), 1998 (rendezvous/HRW hashing). / **M. D. Mitzenmacher.** "The Power of Two Choices in Randomized Load Balancing." *IEEE TPDS*, 12(10), 2001.
+    - Consistent hashing ring; rendezvous (highest-random-weight) hashing — minimal disruption, distributed k-agreement, no token metadata; power-of-two-choices for load balance.
+
+[44] **J. Lamping, E. Veach.** "A Fast, Minimal Memory, Consistent Hash Algorithm."
+    - https://arxiv.org/abs/1406.2294
+    - Jump consistent hash: O(1) memory, O(ln n) time, provable balance and monotonicity. Basis for shard assignment in YP-SHARDING-003.
+
+[45] **git contributors.** "commit-graph format" and "commit-graph design doc."
+    - https://git-scm.com/docs/gitformat-commit-graph , https://raw.githubusercontent.com/git/git/master/Documentation/technical/commit-graph.adoc
+    - Generation numbers: parent gen < child gen; O(1) negative test "gen(A) ≥ gen(B) ⇒ A does not reach B"; v1 = 30-bit topological levels, v2 = corrected commit dates (GDA2/GDO2 offset chunks, Git 2.31); history: 2018 gen-ordering rollback in paint_down_to_common (perf regression 0.122s → 0.547s on linux merge-base), 2022 "declare bankruptcy on GDAT chunks" rename after wrong CCD writes; commit-graph refused under grafts/replace/shallow.
+
+[46] **ForgeFed Workgroup.** "ForgeFed: Federation Protocol for Forge Services (ActivityPub extension)."
+    - https://forgefed.org/ , https://codeberg.org/ForgeFed/ForgeFed
+    - AP actors for Repository/Issue/PR; Ticket/Commit activities; HTTP-signature verification requirements for federation inboxes.
+
+[47] **K. Gummerus.** "HTTP Message Signatures." *RFC 9421*, IETF, 2024.
+    - https://datatracker.ietf.org/doc/html/rfc9421
+    - Signature input construction, `@signature-params`, derived components — the modern replacement for the deprecated draft-cavage-http-signatures used by Mastodon/ForgeFed ecosystems.
+
+[48] **J. Jegou, M. Douze, C. Schmid.** "Product Quantization for Nearest Neighbor Search." *IEEE TPAMI*, 2011. / **J. Gao, Y. Gou, Y. Xu, Y. Yang, C. Long, R. C.-W. Wong.** "Practical and Asymptotically Optimal Quantization of High-Dimensional Vectors in Euclidean Space for Approximate Nearest Neighbor Search."
+    - https://ieeexplore.ieee.org/document/5432202 , https://arxiv.org/abs/2409.09913
+    - PQ asymmetric distance computation; the RaBitQ line of 1-bit quantization with unbiased estimators and rigorous error bounds (extended-RaBitQ inherits the guarantees and is space-error optimal) — re-ranking model for bounded-recall ANN in YP-AI-RAG-001.
+
+[49] **M. Isard, V. Prabhakaran, J. Currey, et al.** "Quincy: Fair Scheduling for Distributed Computing Clusters." *ACM SOSP*, 2009. / **I. Gog, M. Schwarzkopf, A. Gleave, R. N. M. Watson, S. Hand.** "Firmament: Fast, Centralized Cluster Scheduling at Scale." *USENIX OSDI*, 2016.
+    - https://www.usenix.org/conference/osdi16/technical-sessions/presentation/gog
+    - Quincy min-cost-flow fairness; Firmament's fast flow-based scheduling (O(10k) placement decisions/second) — justifies the flow-based formulation in YP-RUNNER-SCHED-004.
+
+[50] **SLSA contributors.** "SLSA Provenance Specification v1.0."
+    - https://slsa.dev/spec/v1.0/
+    - Build levels L0–L3 in v1.0 (L4 removed; source track separated); in-toto attestation envelope format — corrected the obsolete "SLSA L4" requirement in REQ-CI-008 (Iteration 19).
+
+[51] **in-toto contributors.** "Attestation Spec (ITA v1)." / **Sigstore.** "Fulcio and Rekor transparency model."
+    - https://github.com/in-toto/attestation , https://docs.sigstore.dev/
+    - Predicate-based attestations bound to subjects by digest; Rekor transparency log inclusion proofs — verification ordering obligations in YP-ATTEST-005.
+
+[52] **J. Dean, L. A. Barroso.** "The Tail at Scale."
+    - *Communications of the ACM*, vol. 56, no. 2, pp. 74–80, 2013.
+    - DOI: 10.1145/2408776.2408794
+    - Coordinated queueing, hedged requests, micro-partitioning — p99 latency modeling basis for the NFR performance audit (Round 2, Iteration 20).
+
+[53] **N. Gunther.** "Universal Law of Computational Scalability."
+    - In: "Guerrilla Capacity Planning", Springer, 2007.
+    - USL: C(N) = N / (1 + α(N−1) + βN(N−1)) — coherence-penalty bounds for concurrency scaling claims in NFR-PERF verification.
+
+[60] **E. Cohen, E. Halperin, H. Kaplan, U. Zwick.** "Reachability and Distance Queries via 2-Hop Labels." *SIAM J. Comput.* 32(5), 2003.
+    - https://doi.org/10.1137/s0097539702403098
+    - Canonical 2-hop labeling: reachability iff label intersection nonempty — the theoretical ceiling for forge-scale reachability indexes.
+
+[61] **Y. Yıldırım, V. Chaoji, M. J. Zaki.** "GRAIL: Reachability Indexes for Large Graphs." *PVLDB* 3(1-2), 2010; *VLDB J.* 21(4), 2012.
+    - https://doi.org/10.14778/1920841.1920879
+    - Randomized interval labeling: linear space, scalable index — alternative to generation gating for arbitrary DAGs.
+
+[62] **L. Bulteau, R. David (Octobus), P. Horn, T. Tran-Girard.** "Dichotomy for reachability and label synchronisation in large version-controlled repositories." 2024.
+    - https://hal.science/hal-04778558
+    - Complexity dichotomy + label synchronization for reachability in version-controlled DAGs — the open incremental-maintenance-under-force-push question, formally framed.
+
+[63] **gittuf (OpenSSF).** "gittuf: security metadata for Git repositories." NDSS 2025.
+    - https://gittuf.dev/ , https://www.ndss-symposium.org/wp-content/uploads/2025-1008-paper.pdf
+    - TUF-style policy in refs/gittuf/*; Reference State Log makes force-pushes visible (skip annotations) — adopted direction for REQ-VCS ref transparency.

@@ -134,9 +134,9 @@ $$\phi(\text{op}_a) = \langle \ell_a, n_i \rangle, \; \phi(\text{op}_b) = \langl
 
 ### Theorems
 
-**Theorem 1 (Convergence Under Synchronous Network).** Under a synchronous network model with maximum message delay $\delta$, all nodes converge within time $T_{\text{sync}} \leq (k - 1) \cdot \delta$ after the last operation, where $k = |\mathcal{N}|$.
+**Theorem 1 (Convergence Under Synchronous Network).** Under a synchronous network model with maximum message delay $\delta$ and a **full-mesh broadcast topology**, all nodes converge within time $T_{\text{sync}} \leq (k - 1) \cdot \delta$ after the last operation, where $k = |\mathcal{N}|$. Under an epidemic (gossip) anti-entropy protocol, the bound improves to $T_{\text{sync}} = O(\log k) \cdot \delta$ with high probability (Demers et al., 1987).
 
-*Proof.* Each operation propagates through the network in at most $(k-1)$ hops. Under the synchronous model, each hop delivers within $\delta$. After all pending operations are delivered and causally ordered, all nodes apply the same operations in the same order (Axiom 4 ensures deterministic resolution of concurrent ops). By Axiom 3, identical states produce identical Merkle roots. $\square$
+*Correction (2026-10 review):* the previous revision omitted the topology assumption; $(k-1)\cdot\delta$ is the full-mesh (single relay) bound. The federation protocol must state which anti-entropy topology it uses — gossip is the default assumption at $k \geq 100$ nodes.
 
 **Theorem 2 (Convergence Bounds Under Partition; CAP Analysis).** During a network partition of duration $\Delta_t$ between nodes $n_i$ and $n_j$:
 - Divergence bound: The maximum number of concurrent conflicting operations is $2 \cdot \lambda \cdot \Delta_t$ (both sides generate operations at rate $\lambda$).
@@ -144,18 +144,15 @@ $$\phi(\text{op}_a) = \langle \ell_a, n_i \rangle, \; \phi(\text{op}_b) = \langl
 
 *Proof.* During partition, each partition independently processes operations. Upon reconnection, all operations from each side must be exchanged, causally ordered, and applied. The exchange requires $O(\lambda \cdot \Delta_t)$ messages. Causal ordering and conflict resolution require $O(\log n_{\text{ops}})$ per operation if using a hash-based conflict index. The total convergence time is bounded by the message delay plus the processing time. $\square$
 
-**Corollary (CAP Tradeoff).** CivitForge chooses AP (Availability and Partition Tolerance) over CP (Consistency and Partition Tolerance) during partitions: nodes continue accepting operations, diverge temporarily, and reconcile upon reconnection. This is the standard choice for geo-distributed systems with multi-master architecture.
+**Corollary (CAP Tradeoff).** CivitForge chooses AP (Availability and Partition Tolerance) over CP (Consistency and Partition Tolerance) during partitions: nodes continue accepting operations, diverge temporarily, and reconcile upon reconnection. This is the standard choice for geo-distributed systems with multi-master architecture. (See Kleppmann 2014 for why the CAP dichotomy is a simplification: during partitions the real choice is between *refusing operations* and *divergence with later reconciliation*; CivitForge picks the latter for Git refs and the former only for ref-protected branches.)
 
-**Theorem 3 (Conflict Detection Correctness).** For any two operations $\text{op}_a, \text{op}_b$ that modify the same resource $r$ (same Git blob path, same issue, same PR), the conflict predicate correctly identifies them as conflicting:
-$$\text{target}(\text{op}_a) \cap \text{target}(\text{op}_b) \neq \emptyset \implies \text{conflict}(\text{op}_a, \text{op}_b) = \text{true}$$
-And the false positive rate is zero:
-$$\text{target}(\text{op}_a) \cap \text{target}(\text{op}_b) = \emptyset \implies \text{conflict}(\text{op}_a, \text{op}_b) = \text{false}$$
+**Theorem 3 (Conflict Detection Correctness).** For any two operations $\text{op}_a, \text{op}_b$, the conflict predicate satisfies: if $\text{target}(\text{op}_a) \cap \text{target}(\text{op}_b) \neq \emptyset$ **and the operations are non-commutative under $\text{resolve}$** (e.g., both replace the same register), then $\text{conflict}(\text{op}_a, \text{op}_b) = \text{true}$.
 
-*Proof.* The target set of each operation is explicitly computed from its payload (for Git ops: the set of changed paths; for metadata ops: the issue/PR ID). Conflict requires overlapping targets. Disjoint targets cannot conflict by definition of the state machine (each resource is independent). $\square$
+*Correction (2026-10 review):* the previous revision claimed overlap alone implies conflict — which contradicts Axiom 4 (commutative resolve) of this same paper. Concurrent operations on the same resource that commute (e.g., two users starring a repo, appending distinct comments, adding objects to the same subtree) must be auto-merged, exactly as CRDT semantics prescribe (Shapiro et al., 2011). The conflict predicate is therefore `overlap ∧ ¬commutes(op_a, op_b)`. Both directions are now stated as consequences of the operation algebra, not of target-set arithmetic alone.
 
-**Theorem 4 (Merkle Root Efficiency).** Comparing two states via Merkle root requires $O(1)$ network bandwidth for the root comparison, and $O(d \cdot \log n)$ bandwidth to locate the first divergence at depth $d$ in the Merkle tree, where $n$ is the number of leaf nodes.
+**Theorem 4 (Merkle Root Efficiency).** Comparing two states via Merkle root requires $O(1)$ network bandwidth for the root comparison, and $O(d)$ hash comparisons (each $O(b)$-wide at branching factor $b$) to locate the first divergence at depth $d$.
 
-*Proof.* The Merkle root is a single hash ($O(1)$ bytes). To find divergence, perform a depth-first comparison of child hashes. At each level of the Merkle tree, compare $b$ branch hashes (typically $b = 2$ or $b = 256$). The number of levels is $O(\log_b n)$. At the divergent branch, recurse. Total comparisons: $O(d)$ where $d$ is the depth of divergence. $\square$
+*Correction (2026-10 review):* the previous revision wrote $O(d \cdot \log n)$, conflating depth with width. Also note: Git commit DAGs are **not balanced trees**, so "depth $d$" is the DAG-path divergence depth (typically $O(1)$–$O(10)$ for concurrent pushes on the same branch), not $\log n$. Range-hash walks over chunk manifests (casync-style) apply to LFS+ state sync; commit DAG sync should diff by generation-number windows (see YP-VERSION-CONTROL-GIT-001, REQ-VCS-014).
 
 ---
 
@@ -373,3 +370,54 @@ See `.specs/01_research/bibliography.md`. Key references for this paper:
 - [4] L. Lamport. "Time, clocks, and the ordering of events in a distributed system." *Communications of the ACM*, 21(7), 1978.
 - [5] M. Kleppmann. "A critique of the CAP theorem." *arXiv preprint arXiv:1406.3511*, 2014.
 - [6] W. Vogels. "Eventually consistent." *Communications of the ACM*, 52(1), 2009.
+
+### Cutting-Edge Review additions (2026-10 Iteration 3)
+
+- [7] F. Mattern. "Virtual Time and Global States of Distributed Systems." *Proc. Workshop on Parallel and Distributed Algorithms*, 1989. (Vector clocks; the formal basis for causal ordering that this paper's Axiom 2 requires but previously cited only via Lamport timestamps, which give a total-order *extension* but not causality comparison between arbitrary concurrent ops.)
+- [8] C. J. Fidge. "Timestamps in message-passing systems that preserve the partial ordering." *Proc. 11th Australian Computer Science Conference*, 1988. (Independent co-discovery of vector clocks.)
+- [9] P. S. Almeida, C. Baquero, V. Fonte. "Interval Tree Clocks." *Proc. OPODIS*, 2008. (Clocks without a fixed identity set — the right primitive for federation nodes that join/leave dynamically; our per-node `vector_clock : List (NodeId × Nat)` assumes a static identity set, which breaks at dynamic membership.)
+- [10] M. Shapiro, N. Preguiça, C. Baquero, M. Zawirski. "Conflict-free Replicated Data Types." *Proc. SSS*, 2011. (The formal ALG-SYNC-001 `resolve` commutativity requirement is an instance of a CRDT object; the paper supplies the join-semilattice framework Axiom 4 gestures at.)
+- [11] A. Demers et al. "Epidemic algorithms for replicated database maintenance." *Proc. PODC*, 1987. (Gossip anti-entropy: O(log k) convergence vs. the full-mesh bound in Theorem 1.)
+- [12] H. Sanjuan, S. Poyhtari, P. Teixeira, I. Psaras. "Merkle-CRDTs: Merkle-DAGs meet CRDTs." arXiv:2004.00107, 2020. https://arxiv.org/abs/2004.00107 *(ID and authorship verified against the arXiv API 2026-10-14.)* (Combines Merkle-DAG anti-entropy with CRDT convergence — precisely the architecture of ALG-SYNC-001; establishes that content-addressing + CRDT payload gives partition tolerance without a coordination server.)
+
+### How other systems solve this (prior-art comparison)
+
+| System | Sync mechanism | Notes |
+|---|---|---|
+| Git (remote) | fetch/negotiation over have/want, generation-number walks | Pull-based, server-centric; not peer-to-peer |
+| IPFS / libp2p | Bitswap + Merkle-CRDT pubsub | Closest open prior art to ALG-SYNC-001 |
+| Secure Scuttlebutt | Gossip logs with causal chaining | Log-per-author; append-only |
+| Cassandra/Dynamo | Merkle tree anti-entropy + vector clocks per key | Static node set (cf. Interval Tree Clocks) |
+| Riak | Dotted version vectors | Reconciles sibling conflicts causally |
+| ForgeFed | ActivityPub inboxes | Delivery, not convergence; CivitForge adds the sync layer |
+
+**Verdict:** anti-entropy sync of content-addressed state is solved engineering (Cassandra/IPFS); what remains genuinely open at our scale is *DAG-aware divergence minimization for Git refs under federation* (generation-number windows + chunk ranges) — that is CivitForge's actual contribution, and the Lean theorems in this iteration formalize exactly that boundary: convergence given complete event exchange, losslessness of healing, and causal order preservation under topologically-ordered logs.
+
+---
+
+## Cutting-Edge Review (2026-10 Round 2, Iteration 16)
+
+*Sources verified 2026-10-14: RFC 9421 (datatracker.ietf.org/doc/html/rfc9421);
+ForgeFed vocabulary/spec (forgefed.peers.community, codeberg.org/ForgeFed/ForgeFed);
+gittuf NDSS 2025 (see Iteration 15). Note: the old forgefed.peers.community
+"verification" page is gone (404) — the living spec is the Codeberg repo.*
+
+| Source | Finding | Impact |
+|---|---|---|
+| RFC 9421 (HTTP Message Signatures, IETF 2024) | `@signature-params` with created/expires and derived components (method, authority, path, content-digest); signatures are *time-limited*, not replay-proof | Signature validity inside the expires window is not replay safety — the inbox needs a seen-set (REQ-FED-016) |
+| ForgeFed (Codeberg) | AP activities keyed by activity `id`; inbox delivery is at-least-once in practice (retries are mandated behavior on the sending side) | Duplicate delivery is the *expected* case, not an anomaly — idempotent inbox required |
+| AP ecosystems (Mastodon/GoToSocial practice) | Inbox dedup by (actor, activity id); housekeeping windows | Validates the windowed seen-set design |
+| gittuf RSL (NDSS 2025) | Ref-state log with skip-annotations makes rewrites visible | Complementary to REQ-FED-017: ref transparency above transport signatures |
+
+**Gap found and closed:** `civit-federation` verified signatures (with
+created/expires) but had **no inbox-side replay guard** — a redelivered
+signed activity inside the signature lifetime would re-fire side effects.
+New inbox model (windowed (actor, activity-id) seen-set) specified,
+machine-checked (`inboxAccept_rejects_replay`,
+`inboxAccept_requires_signature`, `inboxEvict_in_window` in
+`proof_dag_sync.lean`), and implemented in `civit-federation/src/replay.rs`.
+
+**Solved vs unsolved:** inbox idempotency is solved (seen-set + window);
+the genuinely unsolved piece is *cross-instance* dedup under adversarial
+IDs (attacker mints fresh IDs for semantically identical content) — content
+hashing of activity payloads is the mitigation and remains roadmap.

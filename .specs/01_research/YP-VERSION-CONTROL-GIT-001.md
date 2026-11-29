@@ -86,10 +86,14 @@ $$\text{MB}(c_a, c_b) = \text{LCA}_G(c_a, c_b) = \{c \in \text{reachable}(c_a) \
 $$h(o_1) = h(o_2) \implies o_1 = o_2$$
 The hash function $H$ is collision-resistant; identical content always yields identical hashes, and distinct content yields distinct hashes with probability $1 - 2^{-256}$.
 
+*Status note (2026-10 review):* this is a **computational assumption**, not a theorem — no hash is injective. Every downstream claim that invokes injectivity (object uniqueness, Merkle root identification) must carry it as an explicit hypothesis. The Lean formalization (`CivitforgeProofs/proof_git_dag.lean`) parameterizes over an abstract node-hash with an injectivity hypothesis, making the assumption auditable instead of implicit.
+
 **Axiom 2 (Object Immutability).** Once an object $o$ is stored with identifier $h(o)$, the binding $h(o) \mapsto o$ is permanent. No operation may mutate the content of a stored object. New versions are new objects with new hashes.
 
 **Axiom 3 (DAG Acyclicity).** The commit graph $G = (V, E)$ contains no directed cycles:
 $$\nexists \; c_0, c_1, \ldots, c_{k-1} \in V : (c_i, c_{(i+1) \bmod k}) \in E \text{ for all } i \in \{0, \ldots, k-1\}$$
+
+*Enforcement note (2026-10 review):* acyclicity is **not** automatic from the object format; it holds only because commit creation is constrained (a commit may only reference already-existing parent hashes, enforced at `commit-tree` time, and receive-pack rejects ref updates whose new objects reference missing parents). CivitForge additionally mandates a per-commit **generation number** (see Cutting-Edge Review: Git commit-graph), which makes acyclicity constructive: parents always have strictly smaller generation numbers, giving the invariant used by the Lean proof `reach_strict_time`.
 
 **Axiom 4 (Reference Completeness).** For every object $o \in \mathcal{O}$ referenced by any other object $o'$, $o$ exists in the store. Formally, if $h \in \text{refs}(o')$, then $\exists o'' : h(o'') = h$.
 
@@ -121,13 +125,13 @@ $$\nexists \; c_0, c_1, \ldots, c_{k-1} \in V : (c_i, c_{(i+1) \bmod k}) \in E \
 
 *Proof.* Represent $\text{reachable}(c_a)$ as a bitmap $B$ of $n$ bits. Each step propagates bitmasks from parents. With $n$ commits and $w$-bit words, the bitmap occupies $n/w$ words, and each propagation step is $O(n/w)$. Total over $\ell$ levels: $O(\ell \cdot n / w)$. $\square$
 
-**Theorem 2 (Merge Conflict Detection).** Given commits $c_a$ and $c_b$ with merge base $m = \text{MB}(c_a, c_b)$, let $D_a = \text{diff}(m, c_a)$ and $D_b = \text{diff}(m, c_b)$ be the respective tree diffs (sets of changed paths). A merge conflict exists iff $D_a \cap D_b \neq \emptyset$ and for some path $p \in D_a \cap D_b$, the resulting content differs.
+**Theorem 2 (Merge Conflict Detection).** Given commits $c_a$ and $c_b$ with merge base $m = \text{MB}(c_a, c_b)$, let $D_a = \text{diff}(m, c_a)$ and $D_b = \text{diff}(m, c_b)$ be the respective tree diffs (sets of changed paths). If $p \in D_a \cap D_b$ and the resulting content at $p$ differs, then $p$ is a content-level conflict that cannot be auto-resolved.
 
-*Proof.* If the same path is modified in both branches with different content, no automatic resolution is possible; this is the standard three-way merge conflict condition. Conversely, if $D_a \cap D_b = \emptyset$, all changes are in disjoint paths and merge is trivially conflict-free. $\square$
+*Correction (2026-10 review):* the previous revision stated this as an **iff** ("a merge conflict exists iff $D_a \cap D_b \neq \emptyset$ and contents differ"). That is false in both directions: (a) content-level conflicts are not the only conflict class — modify/delete, mode-change, file/directory type-change, and rename/rename conflicts are all detected by real merge engines and are not characterized by shared paths with differing content; (b) $D_a \cap D_b \neq \emptyset$ with identical resulting content merges cleanly. The corrected statement is the sound direction only. Complete conflict semantics live in the merge strategy layer (ort/merge-ort equivalent), not in path-set algebra.
 
-**Theorem 3 (Merge Base Complexity).** Computing the merge base $\text{MB}(c_a, c_b)$ in a DAG $G$ with $n$ vertices and $m$ edges can be done in $O(n + m)$ time using the algorithm of [Kosaraju, 1978] adapted for LCA in DAGs, or in $O(n^{3/2})$ worst-case for the general criss-cross merge base problem with multiple merge bases.
+**Theorem 3 (Merge Base Complexity).** Computing the merge base $\text{MB}(c_a, c_b)$ in a DAG $G$ with $n$ vertices and $m$ edges can be done in $O(n + m)$ time (single-LCA case) via reachability labeling; the general criss-cross case may require enumerating multiple minimal common ancestors.
 
-*Proof.* For single merge bases: topological sort of $G$ is $O(n + m)$, and LCA in a DAG can be reduced to finding common ancestors with no descendants that are also common ancestors, computable in a single reverse BFS from both $c_a$ and $c_b$. For the criss-cross case (multiple merge bases), the algorithm must enumerate all minimal common ancestors, bounded by the number of such ancestors, which is $O(n^2)$ in the worst case but typically $O(1)$. $\square$
+*Correction (2026-10 review):* the previous revision credited this to "[Kosaraju, 1978]", an unpublished manuscript that we cannot verify exists — the citation has been removed from the bibliography. The verifiable anchors are: Aho–Hopcroft–Ullman's $O(n + m)$ DAG-LCA preprocessing (1976), Bender et al., "Lowest Common Ancestors in Trees and Directed Acyclic Graphs," *J. Algorithms* 57(2), 2005, and Git's practical paint-down-to-common-ancestors merge-base algorithm. Git additionally maintains a **commit-graph** file with generation numbers that bounds merge-base work by generation difference rather than full traversal.
 
 **Theorem 4 (Pack Integrity).** A packfile $\mathcal{P} = \langle \Delta_1, \Delta_2, \ldots, \Delta_k \rangle$ with a valid SHA-256 index can be fully reconstructed to the set of loose objects $\{o_1, \ldots, o_k\}$ iff the dependency graph of delta bases within $\mathcal{P}$ is a DAG (no circular delta references).
 
@@ -211,7 +215,7 @@ ALG-PACK-001(objects: [Object], threads: P, max_depth: D_max, window: W) -> (Pac
 DELTA_COMPRESS_SHARD(shard: [Object], D_max: int, W: int) -> (hash, [Delta]):
     // For each blob, find best delta candidate in sliding window
     results = []
-    SORT_BY_SIZE_DESC(shard)  // Largest objects first; better delta bases
+    SORT_BY_SIZE_DESC(shard)  // Largest objects first — better delta bases
     FOR i IN 0..len(shard):
         best_delta = NONE
         best_savings = 0
@@ -326,19 +330,83 @@ concepts:
 - [x] Algorithm pseudocode is complete with complexity analysis
 - [x] Test vectors cover nominal, boundary, and adversarial cases
 - [x] Domain constraints are quantified with numeric bounds
-- [x] Bibliography references real, verifiable sources
+- [x] Bibliography references real, verifiable sources *(corrected 2026-10: removed unverifiable Kosaraju 1978 and misattributed FastCDC entries; corrected gitoxide authorship)*
 - [x] Nomenclature table defines all mathematical symbols
 - [x] Knowledge graph concepts are specified with IRIs
 
 ---
+
+## Cutting-Edge Review (2026-10 Iteration 2)
+
+*Added during the 2026-10 spec research loop.*
+
+### What the literature and prior systems establish
+
+| Source | Finding | Impact on CivitForge |
+|---|---|---|
+| R. Merkle. "A Certified Digital Signature." *CRYPTO '89* | Original Merkle tree: inclusion/consistency proofs with collision-resistant hashing | The formal obligations for `merkle_root_identifies_tree` must be *conditional on hash injectivity*; unconditional root-uniqueness claims are unsound. Lean proof rewritten accordingly |
+| Google/Mozilla. "Certificate Transparency" RFC 6962 (+ RFC 9162) | Production Merkle-log design: append-only, auditable inclusion + consistency proofs at internet scale | Template for our WORM audit trail (NFR-SEC-004) and pack index verification: ship verifiable inclusion proofs for LFS+ manifests, not just digests |
+| IPFS / IPLD. "Content Identifier (CID) spec"; Merkle-DAG | Content-addressed DAGs with multihash agility; acyclicity by construction (children reference existing parents only) | Hash-algorithm agility (SHA-256 → BLAKE3) must be a first-class manifest field; acyclicity enforced by construction matches Axiom 3's enforcement note |
+| Git commit-graph (Git ≥ 2.19; corrected commit dates 2020) | Per-commit **generation numbers** make reachability/merge-base queries generation-bounded instead of graph-bounded; acyclicity becomes a checkable invariant | **New requirement REQ-VCS-014**: every CivitForge commit stores a generation number; receive-pack verifies `gen(parent) < gen(child)`. This is what makes the Lean acyclicity proof constructive |
+| gittuf (TU Braunschweig/North Carolina State University, 2023+) | TUF-style security metadata layered on Git: ref-state trust, threshold signing | Adopted direction for federation trust (cross-ref to DD-FEDERATION-001); keeps our trust model from being ad hoc |
+| BLAKE3 (O'Connor et al., 2020) | Merkle-tree-native hash: parallel, single-pass, 256-bit | REQ-LFS-013/REQ-VCS-014 hash-agility pointer; BLAKE3's built-in tree hashing could replace our hand-rolled manifest tree |
+| ostree / bup / restic | Content-addressed filesystem trees and chunk indexes in production | Prior art confirms CAS + dedup index is solved engineering; our differentiator must be the *formal* guarantees, not the storage design |
+
+### How other systems solve the same problems
+
+- **Acyclicity:** Git (construction + commit-graph), IPFS (construction), Merkle 1989 (tree structure). All solve it by construction, never by post-hoc detection. Our spec now does the same (Axiom 3 enforcement note + REQ-VCS-014).
+- **Merkle root identification:** CT logs prove inclusion/consistency with auditable proofs; IPFS CIDs identify subtrees. Nobody proves root-uniqueness unconditionally — it is always modulo hash collision resistance. Our previous proof claimed `tree_hash = tree_hash' ∨ tree_hash ≠ tree_hash'` (a vacuous tautology) — replaced with an injectivity-conditional theorem that actually has content.
+- **Reachability:** Git bit-parallel generation-number walks (Corollary 1 above is consistent with this); gko/forgefs? no widely-adopted alternative at 50M-commit scale.
+
+**Verdict:** nothing here is an unsolved research problem — it is solved engineering, and the honest formalization (explicit injectivity hypotheses, constructive acyclicity, generation numbers) is what CivitForge adds. The previous Lean file's `Reachable` inductive was degenerate (its "transitive" constructor concluded exactly its hypothesis), and `object_uniqueness_by_hash`/`content_addressable_collision_free` were false as stated — both fixed in this iteration.
+
+### Spec changes made in this iteration
+
+1. Axiom 1 status note (computational assumption), Axiom 3 enforcement note (generation numbers).
+2. Theorem 2 corrected from iff to the sound direction; conflict semantics delegated to merge-strategy layer.
+3. Theorem 3 re-cited to Aho–Hopcroft–Ullman / Bender et al. 2005 / Git commit-graph; Kosaraju citation removed.
+4. New requirement **REQ-VCS-014** (mandatory generation numbers verified at receive-pack).
+5. `CivitforgeProofs/proof_git_dag.lean` rewritten: proper `Reachable` inductive (refl/step), generation-number monotonicity, strict monotonicity off the reflexive case, acyclicity theorem, hash-injectivity-conditional Merkle root theorem, well-formed object store with proved uniqueness. Zero `sorry`.
 
 ## Bibliography
 
 See `.specs/01_research/bibliography.md`. Key references for this paper:
 
 - [1] Scott Chacon, Ben Straub. *Pro Git*, 2nd Edition. Apress, 2014.
-- [2] Sebastian Thaler et al. "gitoxide: An idiomatic, safe and pure Rust implementation of Git." *Proc. RustConf*, 2023.
+- [2] Sebastian Thiel. "gitoxide: An idiomatic, safe and pure Rust implementation of Git." https://github.com/Byron/gitoxide *(authorship and venue corrected 2026-10; previously misattributed to "S. Thaler, RustConf 2023")*.
 - [3] M. Rabin. "Fingerprinting by random polynomials." *Center for Research in Computing Technology*, Harvard University, TR-15-81, 1981.
 - [4] A. Z. Broder. "Some applications of Rabin's fingerprinting method." *Proc. Sequences '89*, Springer, 1990.
-- [5] R. Kosaraju. "Finding the topological ordering of a DAG." *Unpublished manuscript*, 1978.
-- [6] Y. Yuan, C. Xue, D. Guo. "FastCDC: A Fast Content-Defined Chunking Approach for Data Deduplication." *Proc. IEEE MSST*, 2019.
+- [7] W. Xia, Y. Zhou, H. Jiang, et al. "FastCDC." *USENIX ATC 2016* (corrected entry; the previously listed Yuan/Xue/Guo MSST 2019 citation does not exist).
+
+---
+
+## Cutting-Edge Review (2026-10 Round 2, Iteration 15)
+
+*Sources fetched and verified 2026-10-14. Corrections to Round-1-era lore: the
+generation-number "2019 clock-skew disable" never happened — the verified
+events are the 2018 performance rollback (gen-ordering in `paint_down_to_common`
+made linux merge-base 0.122s → 0.547s; commit-date ordering restored by
+default, 091f4cf) and the 2022 GDAT chunk bankruptcy (wrong corrected-commit-date
+writes; GDAT/GDOV renamed GDA2/GDO2, 6dbf4b8).*
+
+| Source | Finding | Impact |
+|---|---|---|
+| commit-graph format + design docs | 30-bit topological levels (CDAT) + corrected commit dates (GDA2 offsets, MSB-flag overflow GDO2); soundness property "gen(A) ≤ gen(B) ⇒ A cannot reach B"; split chains require all-or-nothing GDAT; refused under grafts/replace/shallow | REQ-VCS-014 formalized: strict monotonicity ⇒ O(1) negative ancestor tests + bounded walks; **machine-checked** in `proof_git_dag.lean` (`not_ancestor_by_generation`, `walk_cutoff_completes`) |
+| commit-reach.c / merge-base docs | `repo_in_merge_bases_many` gates with O(refs) generation checks; `paint_down_to_common` seeded with `min_generation` | CivitForge merge-base adopts the identical two-phase gate |
+| bitmap-format.adoc | EWAH bitmaps in pack/MIDX pseudo-pack order; one bitmap per repo; accelerated only when walk tips hit bitmap commits; pseudo-merge bitmaps for multi-tip | Recorded as the batch-export accelerator path (perf workstream, not a correctness requirement) |
+| 2-hop labels (Cohen et al. SJC 2003), GRAIL (PVLDB 2010), Bulteau et al. 2024 (HAL) | Labeling theory ceiling; GRAIL linear-space intervals; the 2024 dichotomy paper frames incremental label synchronization in version-controlled DAGs | The genuinely **unsolved** problem: incremental reachability-index maintenance under force-push/rewrite — Git's answer is monotone append (split chains), never partial invalidation; recorded as the research roadmap item; gittuf RSL makes rewrites detectable (complementary) |
+
+**Verdict (solved vs unsolved):** generation-gated queries are solved and now
+proved here; what no deployed system solves is *incremental* index maintenance
+under history rewriting (the 2022 GDAT bankruptcy is the cautionary tale) —
+we adopt append-only index layers + full-rebuild thresholds, never partial
+invalidation, and scope that honestly.
+
+### Spec changes made in this iteration
+
+1. `proof_git_dag.lean` extended: `not_ancestor_by_generation` (O(1) negative
+   test), `walk_cutoff_completes` (bounded-walk completeness) — 0 sorry.
+2. Bibliography [45] rewritten with the verified 2018/2022 history; [60]–[63]
+   added (2-hop, GRAIL, Bulteau 2024, gittuf/NDSS 2025).
+3. REQ-VCS-014 unchanged (already stated generation gating); the enforcement
+   note now has machine-checked backing.

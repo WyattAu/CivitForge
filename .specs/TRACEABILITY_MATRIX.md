@@ -134,3 +134,49 @@
 | Deployment (K8s) | Full | None identified |
 | Compliance | Substantial | Penetration testing planned Phase 4 |
 | Performance Benchmarks | Partial | Load testing blocked on staging env |
+
+---
+
+## 2026-10 Spec Research Loop — New Traceability Entries
+
+| Artifact | Traces To | Type |
+|---|---|---|
+| REQ-LFS-012 (chunking parameter secrecy) | YP-STORAGE-CHUNKING-001 §Cutting-Edge Review; Alexeev/Percival/Zhang arXiv:2504.02095 | Requirement → Research |
+| REQ-LFS-013 (pluggable chunker trait) | YP-STORAGE-CHUNKING-001; Gregoriadis et al. arXiv:2610.13704 | Requirement → Research |
+| REQ-VCS-014 (generation numbers) | YP-VERSION-CONTROL-GIT-001 Axiom 3 enforcement note; Git commit-graph | Requirement → Design |
+| REQ-FED-014 (anti-entropy) | YP-NETWORK-FEDERATION-001 Theorem 1; Demers et al. 1987 | Requirement → Research |
+| REQ-FED-015 (conflict semantics) | YP-NETWORK-FEDERATION-001 Theorem 3; Shapiro et al. 2011 | Requirement → Research |
+| REQ-SEC-007 (policy engine semantics) | YP-SECURITY-RBAC-001 Axioms 1–2; Cedar/AWS 2023 | Requirement → Research |
+| CivitforgeProofs/proof_runner.lean | YP-RUNNER-CDC-001; BP-RUNNER-001 | Formal Proof |
+| CivitforgeProofs/proof_auth_jwt.lean | YP-AUTH-JWT-001; RFC 7519 / RFC 8725 | Formal Proof |
+| CivitforgeProofs/proof_crypto.lean | BP-CRYPTO-001; NIST SP 800-38D | Formal Proof |
+| CivitforgeProofs/proof_pipeline.lean | BP-RUNNER-001 §5 (matrix strategy) | Formal Proof |
+| Bibliography corrections ([2],[5],[7], YP-local lists) | Verified USENIX ATC'16 program, Knuth TAOCP, Bender et al. 2005 | Citation Hygiene |
+| REQ-LFS-015/016 (layered index + refcount GC) | YP-STORAGE-INDEX-002; Zhu/Li/Patterson FAST 2008; git MIDX; restic/borg prior art | Requirement → Research |
+| CivitforgeProofs/proof_index.lean | YP-STORAGE-INDEX-002 Theorems 1/2/4 | Formal Proof |
+| crates/civit-storage/src/chunking.rs | YP-STORAGE-CHUNKING-001 ALG-CDC-001/001b; YP-STORAGE-INDEX-002 ALG-INDEX-002 | Implementation |
+| REQ-VCS-015/016 (VFS metadata fidelity, status restriction) | YP-VFS-002; GVFS Protocol; ProjFS cache-state; EdenFS docs | Requirement → Research |
+| BP-VFS-001 INV-V3 correction | YP-VFS-002 Definitions 2–3 (spec defect: ENODATA/size-0 contract) | Spec Correction |
+| CivitforgeProofs/proof_vfs.lean | YP-VFS-002 Theorems 1–5 | Formal Proof |
+| crates/civit-vfs/src/hydration.rs | YP-VFS-002 ALG-VFS-002 | Implementation |
+| REQ-DB-001..004 (metadata isolation, causal token, stale-replica fallback, audit path) | YP-DATA-001; CockroachDB docs; HAT PVLDB 2013; Jepsen beta-20160829 | Requirement → Research |
+| CivitforgeProofs/proof_consistency.lean | YP-DATA-001 Theorems 1–4 (MR/RYW/WFR by construction, router coverage) | Formal Proof |
+| REQ-SHARD-001 (bounded loads) | YP-SHARDING-003; CH-BL; Lamping/Veach arXiv:1406.2294 | Requirement → Research |
+| CivitforgeProofs/proof_sharding.lean | YP-SHARDING-003 Theorems 1–3 (walk safety, capacity, minimal disruption) | Formal Proof |
+| crates/civit-shard/src/ring.rs `assign_bounded` | YP-SHARDING-003 ALG-SHARD-003 | Implementation |
+| YP-VERSION-CONTROL-GIT-001 Round-2 review | commit-graph docs (corrected 2018/2022 history); Cohen/GRAIL/Bulteau 2024; gittuf NDSS'25 | Research |
+| CivitforgeProofs/proof_git_dag.lean (gated section) | REQ-VCS-014; commit-graph soundness property | Formal Proof |
+| crates/civit-git/src/generation.rs | REQ-VCS-014 (generation numbers, gated queries) | Implementation |
+| REQ-FED-016/017 (replay protection, RFC 9421) | YP-NETWORK-FEDERATION-001 Round-2 review; RFC 9421; ForgeFed Codeberg | Requirement → Research |
+| CivitforgeProofs/proof_dag_sync.lean (InboxReplay section) | REQ-FED-016 (replay rejection, signature requirement, window eviction) | Formal Proof |
+| crates/civit-federation/src/replay.rs | REQ-FED-016 ALG (windowed seen-set) | Implementation |
+| REQ-AI-012 (quantized index + exact re-rank) | YP-AI-RAG-001 Round-2 review; Extended-RaBitQ arXiv:2409.09913 | Requirement → Research |
+| CivitforgeProofs/proof_rag.lean (quantization section) | YP-AI-RAG-001 (quantize_err_sqnorm, dotP_perturb_bound) | Formal Proof |
+| crates/civit-brain/src/quantization.rs | REQ-AI-012 | Implementation |
+| REQ-CI-011 correction + YP-RUNNER-SCHED-004 | Quincy/Firmament [49]; REQ-CI-004 consistency | Spec Correction |
+| CivitforgeProofs/proof_runner.lean (Scheduler section) | YP-RUNNER-SCHED-004 Theorems 1–2 | Formal Proof |
+| crates/civit-runner/src/scheduling.rs `balanced_round_robin` | YP-RUNNER-SCHED-004 ALG-SCHED-004 | Implementation |
+| REQ-CI-008 correction (SLSA Build L3) + YP-ATTEST-005 | SLSA v1.0 spec [50]; in-toto [51]; gittuf [63] | Spec Correction |
+| CivitforgeProofs/proof_attest.lean | YP-ATTEST-005 Theorems 1–3 | Formal Proof |
+| NFR-PERF-002/003 corrections | Little's law [52]; tail-at-scale; REQ-VCS-014 gating | Spec Correction |
+| CivitforgeProofs/proof_queue.lean | NFR-PERF-002/004 measurement-model obligations (conservation, Little, stability) | Formal Proof |

@@ -3,3 +3,13 @@ import CivitforgeProofs.proof_chunking
 import CivitforgeProofs.proof_dag_sync
 import CivitforgeProofs.proof_rbac
 import CivitforgeProofs.proof_rag
+import CivitforgeProofs.proof_runner
+import CivitforgeProofs.proof_auth_jwt
+import CivitforgeProofs.proof_crypto
+import CivitforgeProofs.proof_pipeline
+import CivitforgeProofs.proof_index
+import CivitforgeProofs.proof_vfs
+import CivitforgeProofs.proof_consistency
+import CivitforgeProofs.proof_sharding
+import CivitforgeProofs.proof_attest
+import CivitforgeProofs.proof_queue

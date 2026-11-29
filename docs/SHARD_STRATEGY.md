@@ -70,6 +70,30 @@ With 256 vnodes per shard:
 // - Adding shard-4 reassigns ~20% of keys (1/5)
 ```
 
+## Bounded Loads (Hot Repository Guard)
+
+*Added 2026-10 Round 2, Iteration 14 (YP-SHARDING-003, ALG-SHARD-003; source:
+Google's consistent hashing with bounded loads).*
+
+Repository sizes are power-law distributed; a plain vnode ring pins a
+Linux-scale monorepo's shard at capacity while siblings idle. Each shard is
+therefore capped at:
+
+```
+capacity = floor((1 + epsilon) * n / N) + 1     (epsilon = 0.25 default)
+```
+
+On overflow, assignment walks clockwise to the next under-capacity shard
+(`civit_shard::ring::assign_bounded`). Guarantees (machine-checked in
+`CivitforgeProofs/proof_sharding.lean`): the walk never invents an overloaded
+assignment beyond the documented full-cluster fallback (Theorem 2); with
+spare capacity cluster-wide it always lands on an under-capacity shard
+(Theorem 1); removing a shard moves exactly its own keys (Theorem 3).
+
+The "15% tolerance" for vnode distribution above is an empirical ring-level
+figure (standard vnode analysis), not a hard bound — the deterministic
+worst-case bound is the capacity formula above.
+
 ## Resharding Procedure
 
 ### Phase 1: Preparation

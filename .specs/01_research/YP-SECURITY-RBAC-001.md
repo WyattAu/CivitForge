@@ -352,3 +352,18 @@ See `.specs/01_research/bibliography.md`. Key references:
 - [3] R. Sandhu, E. Coyne, H. Feinstein, C. Youman. "Role-Based Access Control Models." *IEEE Computer*, 29(2), 1996.
 - [4] A. X. Liu, F. Chen, J. H. Hwang, T. Xie. "Designing Fast and Robust Policy Engines for Network Access Control." *Proc. ACM CODASPY*, 2011.
 - [5] OASIS. "eXtensible Access Control Markup Language (XACML) Version 3.0." OASIS Standard, 2013.
+
+---
+
+## Cutting-Edge Review (2026-10 Iteration 4)
+
+| Source | Finding | Impact |
+|---|---|---|
+| Zanzibar (Google, USENIX ATC 2020) | Relationship-based authorization at planet scale; consistency via revision tokens ("zookies"); permission graph closure | Our materialized-inheritance model (`Materialized gs` in the Lean proof) is the precomputed-closure variant — correct, and avoids Zanzibar's online cycle-checking because `resBelow_depth` proves the hierarchy acyclic |
+| Cedar (AWS, 2023) | Deny-by-default, first-class deny-override, policy structured to forbid recursion, formal verification of evaluator (Datalog-style, no recursive policy references) | Our `eval` is exactly Cedar's semantics: full deny scan → permit → default-deny. Adopt Cedar's "no recursion, bounded policy" discipline as REQ-SEC-007 |
+| OPA/Rego | Datalog policy language; unrestricted recursion caused known termination issues | Anti-pattern to avoid; our evaluator is a structurally terminating function (`eval_total`) |
+| NIST SP 800-162 (already cited) | ABAC attribute determinism requirement | Axiom 5 pinned definitionally in Lean (`cond_deterministic`) |
+
+**Verdict:** deny-override + default-deny is solved (XACML/Cedar); the differentiator is *machine-checked* evaluator semantics — now done. The previous Lean `EvalChain` produced `noMatch` (contradicting Axiom 1's default-deny) and its inheritance model was dead code (`Resource.parent = none`); both replaced.
+
+**Spec change:** new requirement REQ-SEC-007; `CivitforgeProofs/proof_rbac.lean` rewritten, zero `sorry`.

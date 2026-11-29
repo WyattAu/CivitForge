@@ -54,14 +54,12 @@ This yellow paper formalizes the FastCDC content-defined chunking algorithm as u
 
 ### Definitions
 
-**Definition 1 (Rolling Hash - Gear Hash).** Given a window $W = \langle b_j, \ldots, b_{j+w-1} \rangle$ of fixed width $w$, the Gear hash is defined as:
-$$F(W) = \sum_{i=0}^{w-1} b_{j+i} \cdot G^{i} \bmod 2^p$$
-where $G$ is a precomputed table of random 64-bit values: $G = \langle g_0, g_1, \ldots, g_{255} \rangle$ where each $g_b$ is a uniformly random element of $\mathbb{Z}_{2^{64}}$. The hash is updated incrementally as the window slides:
-$$F(W_{j+1}) = \frac{F(W_j) - b_j \cdot G^{w-1}}{G} + b_{j+w} \cdot G^0 \bmod 2^p$$
+**Definition 1 (Rolling Hash - Gear Hash).** Gear hash is defined over a per-tenant random table $G = \langle g_0, g_1, \ldots, g_{255} \rangle$ of uniformly random 64-bit values. Processing byte $b_j$ updates a 64-bit state with a single shift and table lookup (arithmetic mod $2^{64}$):
+$$F_{j} = \big(F_{j-1} \ll 1\big) + g_{b_j} \bmod 2^{64}, \qquad F_0 = 0$$
 
-*Note:* In practice, the division by $G$ is avoided by maintaining the hash as a pure polynomial without the division step, using instead:
-$$F(W_{j+1}) = \left(F(W_j) \oplus (b_j \cdot G^{w-1} \bmod 2^p)\right) \cdot G \oplus b_{j+w}$$
-This requires precomputing $G^w \bmod 2^p$ for the exit value.
+**Correction (2026-10 review):** An earlier revision of this paper defined the Gear update with a division by $G$ and an XOR-based recurrence. Both forms are wrong: (a) modular division by $G$ is only defined when $G$ is odd and does not correspond to any published CDC algorithm, and (b) Gear hash is *shift-based*, not polynomial-division-based. Because the shift drops the top bit each step, the state is a weighted sum of only the last 64 bytes:
+$$F_j = \sum_{i=0}^{63} g_{b_{j-i}} \cdot 2^{i} \bmod 2^{64}$$
+which is what gives Gear its O(1)-per-byte update without any division. Boundary detection is `F_j & mask == 0`, requiring no modulo operation at judgment time (masking is a single AND).
 
 **Definition 2 (Content-Defined Chunking).** Given input stream $B$ and parameters $(M_s, M_a, T)$, the CDC partitioning $C(B)$ is defined by scanning $B$ left-to-right and placing a chunk boundary at position $j$ when:
 1. The current chunk size $\geq M_s$, AND
@@ -78,9 +76,9 @@ $$\text{Savings}(B, B') = 1 - \frac{|\text{Chunks}(B') \setminus \text{Chunks}(B
 
 ### Axioms
 
-**Axiom 1 (Chunk Boundary Probability).** At any position $j$ where $M_s \leq j \bmod \mu < M_a$, the probability that a chunk boundary is placed at $j$ (given the content has not been observed) is approximately $1/\mu$. More precisely:
-$$\Pr[\text{boundary at } j \mid \text{no prior boundary and } |c| \geq M_s] \approx \frac{1}{\mu}$$
-This follows from the hash function $F$ behaving as a pseudo-random function over the byte stream.
+**Axiom 1 (Chunk Boundary Probability).** For an uncompared byte region, the probability that ALG-CDC-001 places a boundary at chunk-internal offset $x$ with $M_s \leq x < M_a$ (i.e., before the hard cutoff) is approximately $1/\mu$ at each candidate position:
+$$\Pr[\text{boundary at offset } x] \approx \left(1 - \tfrac{1}{\mu}\right)^{x - M_s} \cdot \tfrac{1}{\mu}$$
+This follows from the masked Gear hash behaving as a pseudo-random function: each judgment bit-test succeeds with probability $2^{-\mathrm{bits}(T)} = 1/\mu$ independently of prior positions.
 
 **Axiom 2 (Chunk Size Distribution).** The chunk sizes follow a shifted geometric distribution bounded by $[M_s, M_a]$:
 $$\Pr[\text{chunk size} = x] \approx \begin{cases} 0 & x < M_s \\ \frac{1}{\mu} \left(1 - \frac{1}{\mu}\right)^{x - M_s} & M_s \leq x < M_a \\ \left(1 - \frac{1}{\mu}\right)^{M_a - M_s} & x = M_a \end{cases}$$
@@ -112,18 +110,18 @@ $$\mathbb{E}[\text{DR}(B, B')] = 1 - \frac{2w + k}{L} + O\!\left(\frac{M_a}{L}\r
 
 *Proof.* By Lemma 2, the modification affects at most $\lceil k / M_s \rceil + 2$ chunks. Each affected chunk is at most $M_a$ bytes. The total bytes of unique new content is bounded by $(\lceil k/M_s \rceil + 2) \cdot M_a \leq (k/M_s + 2) \cdot M_a$. For typical parameters where $w \ll \mu \ll M_a$ and $k \ll L$, most of the file produces identical chunks. The $2w$ terms account for the rolling hash re-synchronization window before and after the modified region. $\square$
 
-**Theorem 2 (Chunk Size Bounds).** For any input, all chunks produced by ALG-CDC-001 satisfy:
-$$M_s \leq |c_i| \leq M_a \quad \forall \; c_i \in C(B)$$
-The number of chunks satisfies:
-$$\left\lceil \frac{L}{M_a} \right\rceil \leq |C(B)| \leq \left\lceil \frac{L}{M_s} \right\rceil$$
+**Theorem 2 (Chunk Size Bounds).** For any input of length $L > 0$, all chunks produced by ALG-CDC-001 satisfy:
+$$1 \leq |c_i| \leq M_a \quad \forall\, c_i \in C(B)$$
+and every **non-final** chunk additionally satisfies $M_s \leq |c_i|$. The number of chunks satisfies:
+$$\left\lceil \frac{L}{M_a} \right\rceil \leq |C(B)| \leq \max\!\left(1,\ \left\lceil \frac{L}{M_s} \right\rceil\right)$$
 
-*Proof.* The minimum size $M_s$ is enforced before any boundary check (condition 1 of Definition 2). The maximum size $M_a$ is enforced as a hard boundary (condition 3 of Definition 2). The chunk count bounds follow from dividing total bytes $L$ by the maximum and minimum possible chunk sizes. $\square$
+*Proof.* The maximum size $M_a$ is enforced as a hard boundary (condition 3 of Definition 2). The input stream terminates when exhausted, so the final chunk may be shorter than $M_s$; every other chunk reaches at least $M_s$ before boundary checks begin (condition 1 of Definition 2). Non-emptiness of every chunk follows from $M_a \geq 1$. 
 
-**Theorem 3 (Rolling Hash Collision Probability).** For a Gear hash with $p$ bits of precision, the probability of a false boundary (hash collision at the threshold) at any position is $1/2^p$. The expected number of false boundaries in a file of $L$ bytes is $L / (2^p \cdot \mu)$.
+**Correction (2026-10 review):** the previous revision claimed $M_s \leq |c_i|$ for *all* chunks, which is false for the final chunk of any input whose length is not a multiple of the chunk stream. The Lean proof `fastcdc_chunk_bounds` in `CivitforgeProofs/proof_chunking.lean` encodes the corrected statement. $\square$
 
-*Proof.* The Gear hash with $p$ precision bits maps each window to $2^p$ possible values. The threshold test $F(W_j) \bmod \mu = T$ succeeds with probability $1/\mu$ under the random oracle model. A *false* boundary (where a true boundary should not exist) requires a hash collision between the true hash and the threshold value, which has probability $1/2^p$ for each non-threshold position. $\square$
+**Theorem 3 (Boundary Rate).** The masked judgment $F_j \,\&\, T = 0$ over a pseudo-random Gear hash succeeds with probability $2^{-\mathrm{bits}(T)} = 1/\mu$ per candidate position. This is the *definition* of the boundary rate, not a collision phenomenon: there is no separate "false boundary" probability beyond the intended $1/\mu$ boundary rate.
 
-**Corollary.** For $p = 64$ and $L = 10^{12}$ (1TB), the expected number of false boundaries is $10^{12} / (2^{64} \cdot 4 \times 10^6) \approx 1.36 \times 10^{-4}$, effectively zero.
+**Correction (2026-10 review):** the previous revision stated a "false boundary probability of $1/2^p$" and derived a spurious expected count $L/(2^p \cdot \mu)$. That conflated the hash width $p$ (which only prevents adversarially-forced boundaries; it is not a correctness parameter) with the mask width $\mathrm{bits}(T)$ (which *is* the boundary-rate parameter). The mask width determines the target size $\mu$; the hash width only matters for security (see §Cutting-Edge Review, chunking attacks).
 
 ---
 
@@ -302,9 +300,48 @@ concepts:
 - [x] Algorithm pseudocode is complete with complexity analysis
 - [x] Test vectors cover nominal, boundary, and adversarial cases
 - [x] Domain constraints are quantified with numeric bounds
-- [x] Bibliography references real, verifiable sources
+- [x] Bibliography references real, verifiable sources *(corrected 2026-10: FastCDC citation was previously misattributed; see corrected entry [1])*
 - [x] Nomenclature table defines all mathematical symbols
 - [x] Knowledge graph concepts are specified with IRIs
+
+---
+
+## Cutting-Edge Review (2026-10 Iteration 1)
+
+*Added during the 2026-10 spec research loop. Each review section states: what is new in the literature, how other systems/languages solve the same problem, and the resulting spec decision.*
+
+### What the current literature says (verified 2026-10-14)
+
+| Paper | Finding | Impact on CivitForge |
+|---|---|---|
+| Xia, Zhou, Jiang, Feng, Hua, Hu, Liu, Zhang. "FastCDC." *USENIX ATC 2016*, pp. 101–114 | Canonical FastCDC: Gear hash, sub-minimum skip, **normalized chunking** (two masks near the hard cutoff to keep the size distribution tight) | ALG-CDC-001 was missing normalized chunking; added as ALG-CDC-001b below |
+| Gregoriadis, Balduf, Scheuermann, Pouwelse. "A Thorough Investigation of CDC Algorithms." *arXiv:2409.06066* (2024) | SOTA is *not* FastCDC anymore on throughput; hashless algorithms (AE, RAM) dominate; no algorithm wins all four metrics | Keep FastCDC as baseline; track AE/RAM as pluggable chunkers behind a trait (REQ-LFS-011) |
+| Udayashankar, Baba, Al-Kiswany. "VectorCDC: Accelerating Data Deduplication with Vector Instructions." *FAST 2025*; extended in *ACM TOS* (arXiv:2508.05797) | SIMD (SSE/AVX/NEON) acceleration of hashless CDC gives 8–26× throughput over scalar hashless, without changing cut points | Throughput constraint (≥2 GB/s/core) is achievable with scalar Gear; SIMD path is a performance workstream, not a spec change |
+| Berger. "The Chonkers Algorithm: CDC with Provable Strict Guarantees on Size and Locality." *arXiv:2509.11121* (2025) | Layered CDC giving **machine-checkable worst-case bounds** on chunk size and edit propagation | Directly aligned with our Lean formalization; adopt its layered-bound proof obligations as the template for `proof_chunking.lean` |
+| Alexeev, Percival, Zhang. "Chunking Attacks on File Backup Services using CDC." *arXiv:2504.02095* (2025) | CDC parameters (and per-user parameters) can be **extracted** by observing dedup behavior; fixed global tables enable confirmation-of-file attacks | **New security requirement REQ-LFS-012**: per-tenant secret Gear tables + rate-limited dedup oracles. This was a genuine spec gap: nothing in REQ-LFS or NFR-SEC addressed dedup side channels |
+| Nakamura, Ahmad, Malik. "Content-defined Merkle Trees for Efficient Container Delivery." *HiPC 2020* (arXiv:2104.02158) | A Merkle tree over CDC chunks gives log-time block-level diff for container push/pull | Adopted in DD-SHARDING/OCI roadmap: LFS+ manifests already store chunk lists; add tree aggregation (see Iteration 2, proof_git_dag) |
+
+### How other systems solve this (prior-art comparison)
+
+| System | Language | Chunker | Notes |
+|---|---|---|---|
+| restic | Go | Rabin fingerprint (64-byte window) | Proven in production; slower than Gear; per-repo random polynomial keys |
+| borgbackup | Python/C | Buzhash | Per-repo salt; "cachedir" + attic break documented |
+| casync | C | Buzhash | rsync-like sync model; closest prior art for our delta transfer |
+| zchunk | C | SHA-256-based header chunking | Not rolling-hash; simpler but less boundary stability |
+| Git LFS | Go/C | none (whole-file pointers) | The baseline we are replacing; no dedup across versions |
+| zstd `--patch-from` | C | rolling hash internally | Good for single-target deltas, not multi-tenant dedup |
+| Data Domain (DDFS) | proprietary | proprietary CDC + **sparse chunk index** | Sparse index is the unsolved-in-open-source piece at our 10TB scale |
+
+**Verdict:** the chunking *algorithm* space is solved (FastCDC/Gear is a fine default; AE is the throughput SOTA); the *unsolved-in-open-source* problems are (a) dedup side-channel resistance at multi-tenant scale and (b) sublinear chunk-index lookup at 10TB (Data Domain's sparse index has no credible open equivalent). CivitForge is therefore not re-solving a solved problem for (a) if we adopt per-tenant tables + oracle rate limits, and we adopt the sparse-index obligation as a new research item (YP-STORAGE-INDEX-002).
+
+### Spec changes made in this iteration
+
+1. Corrected Definition 1 (Gear recurrence), Axiom 1, Theorem 2, Theorem 3 as marked above.
+2. Added **ALG-CDC-001b (normalized chunking)**, following FastCDC §3.3: define the secondary boundary $s_i = M_s + (M_a - M_s)/2$ and two masks — a soft mask $T_S$ with $\mathrm{bits}(T)-1$ bits (doubles the boundary probability) used while size $< s_i$, and the normal mask $T$ used while $s_i \leq$ size $< M_a$. This restores the tight chunk-size distribution that sub-minimum skipping otherwise skews.
+3. Added **REQ-LFS-012** (chunking parameter secrecy) and **REQ-LFS-013** (pluggable chunker trait) to `00_requirements/requirements.md`.
+4. Bibliography corrected: FastCDC is Xia et al., USENIX ATC 2016 — the previously cited "Yuan, Xue, Guo, MSST 2019" does not exist.
+5. Lean proof `proof_chunking.lean` rewritten: real terminating chunker, proved bounds/coverage/locality/determinism/dedup theorems, zero `sorry`.
 
 ---
 

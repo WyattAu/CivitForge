@@ -69,6 +69,84 @@ algorithms = ["ALG-RAG-001"]
 dependencies = ["YP-VERSION-CONTROL-GIT-001"]
 keywords = ["rag", "ast", "tree-sitter", "embedding", "vector-search", "code-understanding"]
 
+[[papers]]
+id = "YP-STORAGE-INDEX-002"
+title = "Layered Chunk Index for Multi-Tenant Dedup Storage"
+status = "draft"
+domain = "storage"
+version = "0.1.0"
+date = "2026-10-14"
+authors = ["CivitForge Core Team"]
+file = "YP-STORAGE-INDEX-002.md"
+algorithms = ["ALG-INDEX-002"]
+dependencies = ["YP-STORAGE-CHUNKING-001"]
+keywords = ["deduplication", "chunk-index", "bloom-filter", "fanout-table", "multi-pack-index", "sparse-index"]
+
+[[papers]]
+id = "YP-VFS-002"
+title = "Placeholder Hydration Consistency for the CivitForge VFS"
+status = "draft"
+domain = "vfs"
+version = "0.1.0"
+date = "2026-10-14"
+authors = ["CivitForge Core Team"]
+file = "YP-VFS-002.md"
+algorithms = ["ALG-VFS-002"]
+dependencies = ["YP-VERSION-CONTROL-GIT-001", "YP-STORAGE-CHUNKING-001"]
+keywords = ["vfs", "fuse", "placeholder", "hydration", "partial-clone", "projfs"]
+
+[[papers]]
+id = "YP-DATA-001"
+title = "Session Consistency Guarantees for the Metadata Layer"
+status = "draft"
+domain = "data"
+version = "0.1.0"
+date = "2026-10-14"
+authors = ["CivitForge Core Team"]
+file = "YP-DATA-001.md"
+algorithms = ["ALG-SESSION-001"]
+dependencies = ["YP-NETWORK-FEDERATION-001"]
+keywords = ["consistency", "session-guarantees", "cockroachdb", "read-replicas", "causal-consistency"]
+
+[[papers]]
+id = "YP-SHARDING-003"
+title = "Shard Assignment: Bounded-Load Consistent Hashing"
+status = "draft"
+domain = "data"
+version = "0.1.0"
+date = "2026-10-14"
+authors = ["CivitForge Core Team"]
+file = "YP-SHARDING-003.md"
+algorithms = ["ALG-SHARD-003"]
+dependencies = ["YP-DATA-001"]
+keywords = ["sharding", "consistent-hashing", "bounded-loads", "rendezvous-hashing", "jump-hash"]
+
+[[papers]]
+id = "YP-RUNNER-SCHED-004"
+title = "Runner Job Scheduling: Balance and Starvation-Freedom"
+status = "draft"
+domain = "ci"
+version = "0.1.0"
+date = "2026-10-14"
+authors = ["CivitForge Core Team"]
+file = "YP-RUNNER-SCHED-004.md"
+algorithms = ["ALG-SCHED-004"]
+dependencies = ["YP-STORAGE-CHUNKING-001"]
+keywords = ["ci", "scheduling", "fairness", "starvation-freedom"]
+
+[[papers]]
+id = "YP-ATTEST-005"
+title = "Provenance Attestation Verification"
+status = "draft"
+domain = "supply-chain"
+version = "0.1.0"
+date = "2026-10-14"
+authors = ["CivitForge Core Team"]
+file = "YP-ATTEST-005.md"
+algorithms = ["ALG-ATTEST-005"]
+dependencies = ["YP-CRYPTO-001"]
+keywords = ["slsa", "in-toto", "provenance", "cosign", "supply-chain"]
+
 [test_vectors]
 git = "test_vectors/test_vectors_git.toml"
 chunking = "test_vectors/test_vectors_chunking.toml"

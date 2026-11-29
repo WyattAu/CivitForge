@@ -357,6 +357,9 @@ impl fuser::Filesystem for &CivitVFS {
                 reply.entry(&TTL, &attr, 0);
             }
             None => {
+                // Metadata fidelity (YP-VFS-002 Definition 3 / corrected INV-V3):
+                // placeholders carry the server-side true size and commit mtime,
+                // never 0/epoch — tools (tar, cp, git) depend on both.
                 let placeholder_attr = FileAttr {
                     kind: FileType::RegularFile,
                     perm: 0o644,
@@ -364,12 +367,12 @@ impl fuser::Filesystem for &CivitVFS {
                     uid: req.uid(),
                     gid: req.gid(),
                     rdev: 0,
-                    size: 0,  // Placeholder: zero size
+                    size: server_size,        // from the mounted tree entry (gvfs/sizes model)
                     blocks: 0,
-                    atime: UNIX_EPOCH,
-                    mtime: UNIX_EPOCH,
-                    ctime: UNIX_EPOCH,
-                    crtime: UNIX_EPOCH,
+                    atime: commit_time,
+                    mtime: commit_time,       // mounted commit's commit-time
+                    ctime: commit_time,
+                    crtime: commit_time,
                 };
                 let ino = self.inode_table.allocate_placeholder(path.clone());
                 reply.entry(&TTL, &placeholder_attr, ino);
@@ -634,7 +637,7 @@ The VFS gRPC service runs within the CivitCore deployment (see BP-CORE-API-001 �
 
 - `INV-V1`: No cached entry exceeds the configured max_size_bytes.
 - `INV-V2`: Every cache entry's content matches its stored SHA-256 hash.
-- `INV-V3`: Placeholder files have size 0 and return ENODATA on read before hydration.
+- `INV-V3` *(corrected 2026-10 Round 2, Iteration 12; see YP-VFS-002)*: Placeholder files carry the server-side true size and commit mtime (never 0/epoch), and reads on placeholders **block until hydration completes** and then deliver the full requested range — they never return placeholder/empty content and never fail with `ENODATA` (the ProjFS `PRJ_GET_FILE_DATA_CB` contract). Reads on tombstoned paths fail `ENOENT`.
 - `INV-V4`: The FUSE daemon restores the mount state after crash restart (from mount_state.db).
 
 ---

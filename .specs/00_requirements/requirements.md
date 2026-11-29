@@ -33,7 +33,7 @@ The system shall complete the initial mount of a VFS client for a repository exc
 The system shall use gitoxide as its primary Git implementation for all repository read and write operations, avoiding libgit2 C-bindings in all critical paths.
 
 ### REQ-VCS-004 (Git Backend - Performance)
-The system shall parallelize packfile generation and delta compression using rayon, achieving pack operations at a rate no less than 2x faster than equivalent C-Git operations on identical hardware.
+*Corrected 2026-10 (spec research loop, Iteration 10):* the previous revision claimed "2x faster than equivalent C-Git" — a comparative claim with no defined benchmark protocol and therefore unverifiable. The system shall parallelize packfile generation and delta compression using rayon. Performance shall be verified against a published benchmark protocol: fixed corpora (1 TB / 10 M commit monorepo snapshot), fixed hardware class, `git pack-objects --all --delta-base-offset` as baseline, wall-clock and peak-RSS reported; the pass criterion is ≥1.5× wall-clock improvement on the same hardware and workload.
 
 ### REQ-VCS-005 (Git Backend - Memory Safety)
 The system shall enforce `#![forbid(unsafe_code)]` in all authentication, authorization, and cryptographic code modules within CivitCore.
@@ -52,6 +52,15 @@ The system shall provide a custom SSH server (via russh) supporting Ed25519 key 
 
 ### REQ-VCS-010 (SSH - Unwanted Behaviour)
 If an SSH connection attempt fails OIDC identity verification, then the system shall reject the connection, log the attempt to the WORM audit trail, and increment the source IP's failed authentication counter.
+
+### REQ-VCS-014 (Commit Graph Invariants - Ubiquitous)
+*Added 2026-10 (spec research loop, Iteration 2; source: Git commit-graph generation numbers, Merkle CRYPTO '89).* Every commit stored by the system shall carry a generation number (topological height), and the system shall reject any ref update whose new commits either reference missing parents or violate `generation(parent) < generation(child)`. Reachability and merge-base queries shall be generation-bounded, not full-graph traversals.
+
+### REQ-VCS-015 (VFS Placeholder Metadata Fidelity - Ubiquitous)
+*Added 2026-10 (spec research loop round 2, Iteration 12; source: GVFS sizes endpoint, ProjFS cache-state contract).* VFS placeholder files shall report the server-side true file size and the mounted commit's mtime; placeholder reads shall block until hydration completes and then deliver the full requested range (never placeholder/empty content, never `ENODATA`); reads of tombstoned paths shall fail with `ENOENT`.
+
+### REQ-VCS-016 (VFS Status Restriction - State-Driven)
+*Added 2026-10 (spec research loop round 2, Iteration 12; source: VFS for Git ModifiedPathsDatabase, EdenFS FUSE cost model).* While a VFS mount is active, repository status shall be computed over the modified-paths database union the index paths only, never a full-tree crawl; attribute cache timeouts shall be unbounded with explicit invalidation on hydration, eviction, and checkout.
 
 ---
 
@@ -81,6 +90,21 @@ The system shall mount a CSI volume containing up to 100GB of LFS+ data into a P
 ### REQ-LFS-008 (Streaming - Ubiquitous)
 The system shall support streaming upload and download of individual files up to 500GB in size without requiring the file to be held entirely in memory on either client or server.
 
+### REQ-LFS-012 (Chunking Security - Ubiquitous)
+*Added 2026-10 (spec research loop, Iteration 1; source: Alexeev/Percival/Zhang, arXiv:2504.02095).* The system shall derive content-defined chunking parameters (Gear hash tables) from a per-tenant secret seed, such that chunk boundary positions are not predictable by a tenant-unaffiliated party, mitigating confirmation-of-file and content-inference attacks against the deduplication store.
+
+### REQ-LFS-013 (Chunker Abstraction - Optional)
+*Added 2026-10 (spec research loop, Iteration 1; source: Gregoriadis et al., arXiv:2409.06066; parameterization correction arXiv:2610.13704).* Where pluggable chunking backends are supported, the system shall accept AE, RAM, or Gear-based chunkers behind a common chunker interface, preserving the manifest format and chunk-size bounds of REQ-LFS-001 independent of the selected backend.
+
+### REQ-LFS-014 (Dedup Oracle Budget - Unwanted Behaviour)
+If a client issues chunk-existence queries (e.g., LFS+ batch API) at a rate exceeding the configured dedup-oracle budget for its authorization scope, then the system shall rate-limit the response, log the query pattern to the WORM audit trail, and flag the session for review.
+
+### REQ-LFS-015 (Chunk Index - Ubiquitous)
+*Added 2026-10 (spec research loop round 2, Iteration 11; source: Zhu/Li/Patterson FAST 2008; git pack-format fanout/MIDX).* The LFS+ chunk index shall be layered: (a) a per-tenant exact index mapping chunk hash → (pack object, offset), organized as immutable sorted fanout segments that are merged on read (git MIDX model), never requiring a full-enumeration rebuild; and (b) a write-path no-false-negative summary filter (Bloom-type, ≥ 8 bits/chunk) that suppresses redundant existence probes before the exact index or object store is consulted. The summary filter shall never cause a chunk to be reported absent when the exact index contains it.
+
+### REQ-LFS-016 (Chunk Garbage Collection - Ubiquitous)
+*Added 2026-10 (spec research loop round 2, Iteration 11; source: restic prune / borg compact failure modes).* Chunk deletion shall be driven by reference counts maintained in the manifest layer: a chunk shall be deleted only when no live manifest references it, and GC shall be resumable (crash between phases leaves refcounts conservatively high, never spuriously low), so that a crash never deletes a live chunk.
+
 ---
 
 ## REQ-CI: CI/CD & Secure Runner Ecosystem
@@ -101,13 +125,13 @@ When a push event is published to the Redis event bus, the system shall evaluate
 The system shall enforce strict network isolation (hermetic mode) for build environments, preventing all outbound network access unless explicitly whitelisted via pipeline-level policy.
 
 ### REQ-CI-006 (Hermetic - State-Driven)
-While hermetic mode is active for a build pipeline, the system shall reject all DNS resolution, HTTP/S, and TCP connection attempts not targeting the whitelowed artifact mirror endpoints.
+While hermetic mode is active for a build pipeline, the system shall reject all DNS resolution, HTTP/S, and TCP connection attempts not targeting the whitelisted artifact mirror endpoints.
 
 ### REQ-CI-007 (Provenance - Ubiquitous)
 The system shall generate an SBOM in SPDX or CycloneDX format for every build artifact produced, and cryptographically sign both the artifact and the SBOM using Sigstore/Cosign with an ephemeral key tied to the runner's OIDC identity.
 
 ### REQ-CI-008 (Provenance - Event-Driven)
-When a build completes successfully, the system shall produce a signed SLSA Level 4 provenance attestation containing the build configuration, source commit hash, SBOM digest, and builder identity, and attach it to the pipeline run record.
+*Corrected 2026-10 (spec research loop round 2, Iteration 19; source: SLSA v1.0 spec — the Build track terminates at Level 3; "Level 4" exists only in the retired v0.9 draft).* When a build completes successfully, the system shall produce a signed **SLSA Build Level 3** provenance attestation (in-toto attestation envelope, predicates per the SLSA provenance schema) containing the build configuration, source commit hash, SBOM digest, and builder identity, and attach it to the pipeline run record; verification shall enforce signature-verification-before-policy-evaluation and shall require the attestation's subject digest to match the artifact digest exactly (YP-ATTEST-005).
 
 ### REQ-CI-009 (CDE - Ubiquitous)
 The system shall provide ephemeral Cloud Development Environments as Kubernetes Pods with pre-warmed VFS mounts and pre-installed dependencies, accessible via a browser-based IDE.
@@ -116,7 +140,7 @@ The system shall provide ephemeral Cloud Development Environments as Kubernetes 
 While a Cloud Development Environment pod is active, the system shall maintain a persistent VFS session and sync all file modifications bidirectionally between the developer's local workspace and the remote pod.
 
 ### REQ-CI-011 (Scheduling - Performance)
-The system shall support concurrent execution of at least 50,000 CI/CD jobs per day across the Kubernetes cluster, with individual job scheduling latency under 2 seconds from trigger to pod creation.
+*Corrected 2026-10 (spec research loop round 2, Iteration 18):* the previous revision demanded only "50,000 jobs/day" (≈0.6 jobs/s average — trivially weak for a 10k-developer platform) and contradicted REQ-CI-004's 500 ms budget with a 2 s figure. The system shall sustain a **mean of 50 scheduled jobs per second (4.3 M jobs/day) with bursts of 500 jobs/s for 60 s**, placing each job on a runner within 500 ms of trigger (p50) / 2 s (p99), consistent with REQ-CI-004; assignment shall be balanced so that no runner's queue exceeds `⌈J/R⌉ + ε` jobs while any runner is idle (YP-RUNNER-SCHED-004, no-starvation and capacity theorems).
 
 ---
 
@@ -157,6 +181,9 @@ While an AI agent is executing code in a sandbox, the system shall enforce stric
 
 ---
 
+### REQ-AI-012 (Quantized Index + Exact Re-rank - Ubiquitous)
+*Added 2026-10 (spec research loop round 2, Iteration 17; source: Extended-RaBitQ arXiv:2409.09913, PQ TPAMI 2011).* Vector search shall be served in two phases: candidate retrieval over a quantized (compressed) index with a known per-coordinate error bound `g/2`, followed by exact cosine re-ranking of at least the top-K candidates with full-precision vectors; the quantizer's grid step `g` shall be recorded in the index metadata so that the score-perturbation bound `‖v−q(v)‖·‖w‖ + ‖q(v)‖·‖w−q(w)‖` (proof_rag.lean, `dotP_perturb_bound`) is computable at query time.
+
 ## REQ-FED: Geo-Distributed High Availability (Federation)
 
 ### REQ-FED-001 (Multi-Master - Ubiquitous)
@@ -175,7 +202,7 @@ If a replication conflict is detected during DAG synchronization (e.g., divergen
 The system shall implement a custom DAG (Directed Acyclic Graph) synchronization protocol where nodes broadcast Merkle-root digests of their repository state via secure WebSocket, and negotiate transfer of missing Git objects asynchronously.
 
 ### REQ-FED-006 (DAG Sync - Performance)
-The system shall achieve full convergence of repository state between any two federation nodes within 60 seconds under normal network conditions for repositories up to 1TB in size.
+*Corrected 2026-10 (spec research loop, Iteration 10):* the previous revision required full 1 TB convergence within 60 seconds, which implies ≈17 GB/s sustained per-pair transfer and is physically unrealistic on WAN links. The system shall achieve convergence of refs, commit metadata, and Merkle digests between any two federation nodes within 60 seconds under normal network conditions; chunk/blob content convergence shall proceed asynchronously with per-node progress observable, driven by the anti-entropy protocol of REQ-FED-014.
 
 ### REQ-FED-007 (DAG Sync - State-Driven)
 While a network partition exists between federation nodes, the system shall continue to accept local writes at each partitioned node and queue all replication operations for replay upon partition resolution.
@@ -198,7 +225,38 @@ The system shall implement the ForgeFed protocol (ActivityPub extension) for fed
 ### REQ-FED-013 (ForgeFed - Unwanted Behaviour)
 If an incoming ForgeFed ActivityPub message fails message signature verification or originates from a node not in the trusted federation allowlist, then the system shall reject the message and log the attempt.
 
+### REQ-FED-014 (Anti-Entropy - Ubiquitous)
+*Added 2026-10 (spec research loop, Iteration 3; source: Demers et al. 1987, Merkle-CRDTs 2020).* Where federation nodes exchange state via the DAG sync protocol, the anti-entropy mechanism shall diff state by content (Merkle range walks over chunk manifests; generation-number windows over commit DAGs), never by full enumeration, and shall converge in O(log k) gossip rounds with high probability at k ≥ 100 nodes.
+
+### REQ-FED-015 (Conflict Semantics - Unwanted Behaviour)
+*Added 2026-10 (spec research loop, Iteration 3; source: Shapiro et al. 2011).* If two concurrent operations target the same resource but commute under the resolve function (e.g., concurrent stars, distinct comment appends, disjoint-subtree Git objects), then the system shall auto-merge them without queueing a conflict; a conflict record shall be created only when operations both overlap in target and are non-commutative under resolve.
+
 ---
+
+## REQ-DB: Metadata Layer Consistency
+
+### REQ-DB-001 (Isolation - Ubiquitous)
+*Added 2026-10 (spec research loop round 2, Iteration 13; source: CockroachDB transaction-layer docs, Jepsen beta-20160829).* All repository-metadata transactions (refs, settings, permissions) shall run at `SERIALIZABLE` isolation with a client-side retry loop on SQLSTATE 40001 using jittered exponential backoff; no weaker isolation level is permitted for ref updates.
+
+### REQ-DB-002 (Session Consistency - Ubiquitous)
+*Added 2026-10 (spec research loop round 2, Iteration 13; source: Viotti & Vukolić arXiv:1512.00168, HAT PVLDB 2013).* Every client session shall carry a causal token recording the maximum read and write versions observed; read routing shall only serve a read from a replica whose high-water mark covers the causal token, guaranteeing monotonic reads and read-your-writes for user-visible reads.
+
+### REQ-DB-003 (Stale Replica Fallback - Unwanted Behaviour)
+*Added 2026-10 (spec research loop round 2, Iteration 13).* If no healthy read replica's high-water mark covers a session's causal token, then the system shall serve the read from the primary (sticky fallback) rather than from a stale replica; a read shall never be served below the session's token.
+
+### REQ-DB-004 (Audit Read Path - Ubiquitous)
+*Added 2026-10 (spec research loop round 2, Iteration 13; source: CockroachDB serializable ≠ strict serializable, Spanner commit-wait).* Audit decisions (compliance queries whose results become evidence) shall be served only from the primary write path with per-stream single-key ordering; stale or follower reads may be used for display only.
+
+## REQ-SHARD: Shard Assignment
+
+### REQ-SHARD-001 (Bounded Loads - Ubiquitous)
+*Added 2026-10 (spec research loop round 2, Iteration 14; source: consistent hashing with bounded loads).* Repository-to-shard assignment shall enforce a per-shard key-count cap of `floor((1+ε)·n/N) + 1` (ε = 0.25 default); when the base ring assignment exceeds the cap, assignment shall walk to the next under-capacity shard deterministically, and shall fall back to the base assignment only when the whole cluster is at capacity (which shall raise a capacity alert).
+
+### REQ-FED-016 (Inbox Replay Protection - Unwanted Behaviour)
+*Added 2026-10 (spec research loop round 2, Iteration 16; source: RFC 9421 signature lifetime semantics).* If a federated activity is redelivered to an inbox (same actor + activity ID) while its signature is still within its created/expires window, then the inbox shall reject the redelivery: acceptance requires a verified signature, a timestamp within the configured replay window (default ±300 s), and an (actor, activity ID) pair absent from the windowed seen-set, which shall be window-evicted to stay bounded.
+
+### REQ-FED-017 (HTTP Message Signatures - Ubiquitous)
+*Added 2026-10 (spec research loop round 2, Iteration 16; source: RFC 9421).* Inter-node and ForgeFed deliveries shall be verified per RFC 9421 (HTTP Message Signatures) with `@signature-params` covering method, authority, path, and content-digest derived components; the deprecated draft-cavage signature format may be accepted for backward compatibility but never trusted without RFC 9421 verification.
 
 ## Non-Functional Requirements (NFR)
 
@@ -224,13 +282,16 @@ The system shall support Attribute-Based Access Control policies allowing rule c
 The system shall achieve a Web UI Time-to-Interactive (TTI) under 200ms for all standard repository browsing operations (file listing, commit history, PR list) under normal load.
 
 ### NFR-PERF-002 (Concurrent Users)
-The system shall support at least 10,000 concurrent developers performing push/pull operations without degradation of the p99 latency SLAs.
+*Corrected 2026-10 (spec research loop round 2, Iteration 20; source: Little's law [52]; Dean/Barroso tail-at-scale).* The system shall support at least 10,000 concurrent developers performing push/pull operations without degradation of the p99 latency SLAs. The capacity claim shall be Little-consistent: with 10,000 sessions and a mean per-operation latency `W`, the aggregate arrival rate must satisfy `L = λ·W` against the measured `λ` of the load-test protocol (proof_queue.lean, `littles_law`), and fan-out calls shall apply the tail-at-scale mitigations (hedged requests for cross-shard metadata reads) so that the p99 target is derived from measured component tails, not asserted.
 
 ### NFR-PERF-003 (Monorepo Scale)
-The system shall support repositories up to 10TB in total size with 50 million or more commits without degradation of VFS mount time or query performance.
+*Corrected 2026-10 (spec research loop round 2, Iteration 20).* The system shall support repositories up to 10TB in total size with 50 million or more commits without degradation of VFS mount time or query performance. Reachability/merge-base queries shall be generation-gated (REQ-VCS-014) with complexity `O(log n)` per negative test and bounded walks per `walk_cutoff_completes` (proof_git_dag.lean), never full-graph traversals; VFS mount shall populate only tree metadata (REQ-VCS-002/015).
 
 ### NFR-PERF-004 (API Throughput)
-The system shall handle at least 100,000 authenticated API requests per second across the CivitCore gateway cluster under normal operating conditions.
+The system shall handle at least 100,000 authenticated API requests per second across the CivitCore gateway cluster, verified by the load-test protocol of `benchmarks/` (request mix, payload sizes, and pass criteria as defined there) — *corrected 2026-10 to reference a concrete verification protocol; previously unverifiable as stated.*
+
+### REQ-SEC-007 (Policy Engine Semantics - Ubiquitous)
+*Added 2026-10 (spec research loop, Iteration 4; source: Cedar/AWS 2023, Zanzibar/Google 2020).* The policy engine shall implement deny-override with default-deny semantics: any matching deny policy decides the request; otherwise any matching permit grants it; with no matching policy the request is denied. Policy evaluation shall be a total, non-recursive function over a finite policy list, and the resource/role hierarchy shall be acyclic with depth ≤ 10 (YP Axiom 4).
 
 ### NFR-COMP-001 (SOC2)
 The system shall produce auditable evidence artifacts supporting SOC 2 Type II certification across Security, Availability, Processing Integrity, Confidentiality, and Privacy trust service criteria.

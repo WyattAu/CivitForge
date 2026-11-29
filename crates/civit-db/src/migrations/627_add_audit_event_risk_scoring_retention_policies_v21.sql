@@ -1,7 +1,7 @@
 -- Audit Trail v24: risk scoring v21, retention policies v21
 CREATE TABLE IF NOT EXISTS audit_event_risk_scoring_v21 (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    event_id UUID NOT NULL REFERENCES audit_events(id) ON DELETE CASCADE,
+    event_id BIGINT NOT NULL REFERENCES audit_events(id) ON DELETE CASCADE,
     risk_score DOUBLE PRECISION NOT NULL DEFAULT 0,
     risk_factors JSONB NOT NULL DEFAULT '[]',
     mitigation_suggestions JSONB NOT NULL DEFAULT '[]',
