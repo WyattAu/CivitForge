@@ -106,14 +106,15 @@ pub fn validate_slo(snapshot: &MetricsSnapshot) -> SloReport {
 }
 
 pub fn percentile(data: &[f64], p: f64) -> f64 {
-    if data.is_empty() {
-        return 0.0;
-    }
+    // Nearest-rank contract (algo-stream): rank = ceil(q*n). Clamp p so
+    // out-of-range inputs keep the historical clamped-to-extreme behavior
+    // instead of mapping to the None branch (0.0).
+    let q = (p.clamp(0.0, 100.0)) / 100.0;
     let mut sorted = data.to_vec();
     sorted.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
-    let idx = ((p / 100.0) * (sorted.len() as f64 - 1.0)).round() as usize;
-    let idx = idx.min(sorted.len() - 1);
-    sorted[idx]
+    algo_stream::nearest_rank_fraction(&sorted, q)
+        .copied()
+        .unwrap_or(0.0)
 }
 
 #[cfg(test)]

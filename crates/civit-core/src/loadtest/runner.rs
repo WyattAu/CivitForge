@@ -175,15 +175,12 @@ impl LoadTestRunner {
 }
 
 fn percentile_value(sorted_data: &[f64], p: f64) -> f64 {
-    if sorted_data.is_empty() {
-        return 0.0;
-    }
-    if sorted_data.len() == 1 {
-        return sorted_data[0];
-    }
-    let idx = ((p / 100.0) * (sorted_data.len() as f64 - 1.0)).round() as usize;
-    let idx = idx.min(sorted_data.len() - 1);
-    sorted_data[idx]
+    // Nearest-rank contract (algo-stream): rank = ceil(q*n). Clamp p so
+    // out-of-range inputs keep the historical clamped-to-extreme behavior.
+    let q = (p.clamp(0.0, 100.0)) / 100.0;
+    algo_stream::nearest_rank_fraction(sorted_data, q)
+        .copied()
+        .unwrap_or(0.0)
 }
 
 #[cfg(test)]

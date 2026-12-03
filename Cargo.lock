@@ -103,6 +103,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "algo-stream"
+version = "0.2.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3271977e5257d743d9311d087156386ce54dd139bbad8f025088a8d476f7ddf1"
+dependencies = [
+ "libm",
+]
+
+[[package]]
 name = "allocator-api2"
 version = "0.2.21"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1017,6 +1026,7 @@ name = "civit-core"
 version = "3.2.0"
 dependencies = [
  "aes-gcm 0.10.3",
+ "algo-stream",
  "anyhow",
  "async-trait",
  "axum 0.8.9",
@@ -1291,6 +1301,7 @@ dependencies = [
 name = "civit-telemetry"
 version = "3.2.0"
 dependencies = [
+ "algo-stream",
  "chrono",
  "dashmap",
  "hex",

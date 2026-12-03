@@ -242,12 +242,11 @@ pub async fn pprof_handler() -> impl IntoResponse {
 }
 
 /// Compute the p-th percentile from a sorted slice.
+// nearest-rank: ceil(q*n) rank (algo-stream contract)
 fn percentile(sorted: &[f64], p: f64) -> f64 {
-    if sorted.is_empty() {
-        return 0.0;
-    }
-    let idx = ((sorted.len() - 1) as f64 * p) as usize;
-    sorted[idx]
+    algo_stream::nearest_rank_fraction(sorted, p)
+        .copied()
+        .unwrap_or(0.0)
 }
 
 /// Memory usage information.

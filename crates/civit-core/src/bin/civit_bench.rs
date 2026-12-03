@@ -95,11 +95,10 @@ impl LatencyStats {
     }
 
     fn percentile(&self, pct: f64) -> u64 {
-        if self.sorted_latencies.is_empty() {
-            return 0;
-        }
-        let idx = ((pct / 100.0) * (self.count as f64 - 1.0)).round() as usize;
-        self.sorted_latencies[idx.min(self.count - 1)]
+        // nearest-rank: ceil(q*n) rank (algo-stream contract)
+        algo_stream::nearest_rank_fraction(&self.sorted_latencies, pct / 100.0)
+            .copied()
+            .unwrap_or(0)
     }
 
     fn mean(&self) -> u64 {

@@ -102,13 +102,9 @@ impl HealthWindowSnapshot {
     /// p99 latency in milliseconds, or `None` with no samples.
     #[must_use]
     pub fn latency_p99_ms(&self) -> Option<f64> {
-        if self.latencies.is_empty() {
-            return None;
-        }
         let mut sorted = self.latencies.clone();
         sorted.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
-        let rank = ((sorted.len() as f64) * 0.99).ceil().max(1.0) as usize;
-        sorted.get(rank.min(sorted.len()) - 1).copied()
+        algo_stream::nearest_rank(&sorted, 99, 100).copied()
     }
 }
 
