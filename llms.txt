@@ -1,0 +1,15 @@
+# CivitForge
+
+> Federated, Rust-native software forge for large-scale monorepos: Git
+> hosting, CI/CD with rootless Podman, OCI registry, issues and Kanban,
+> wiki, code search, and an air-gapped AI subsystem. 12-workspace crate,
+> edition 2024, `#![forbid(unsafe_code)]`.
+
+- [README](README.md): overview, workspace layout, quick start, configuration, API surface
+- [architecture](architecture.md): crate topology, data flow, and subsystem diagrams (normative)
+- [requirements](requirements.md): product requirements REQ-* with acceptance criteria
+- [tech_requirements](tech_requirements.md): technical requirements TR-*
+- [.specs/TRACEABILITY_MATRIX](.specs/TRACEABILITY_MATRIX.md): requirement traceability and corrections ledger
+- [ROADMAP](ROADMAP.md): roadmap and iteration status
+- [PATTERN_ADOPTION](PATTERN_ADOPTION.md): declared pattern relationships (M2)
+- [CHANGELOG](CHANGELOG.md): release history

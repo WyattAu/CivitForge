@@ -5,6 +5,18 @@ Federated, Rust-native software forge for large-scale monorepos. Provides Git ho
 [![Rust Version](https://img.shields.io/badge/rust-1.88%2B-blue.svg)](https://www.rust-lang.org)
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](https://www.gnu.org/licenses/agpl-3.0)
 
+## Where the truth lives
+
+| Concern | File |
+|---|---|
+| Architecture, workspace layout, data flow (normative) | `architecture.md` |
+| Product requirements REQ-* | `requirements.md` |
+| Technical requirements TR-* | `tech_requirements.md` |
+| Requirement traceability, corrections ledger | `.specs/TRACEABILITY_MATRIX.md` |
+| Roadmap and iteration status | `ROADMAP.md` |
+| Pattern relationships (M2) | `PATTERN_ADOPTION.md` |
+| Release history | `CHANGELOG.md` |
+
 ## Architecture
 
 12-workspace Cargo crate, Rust edition 2024, `#![forbid(unsafe_code)]` enforced, 3,707 tests passing (118 integration tests require PostgreSQL):

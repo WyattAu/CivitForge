@@ -33,7 +33,7 @@ The system shall complete the initial mount of a VFS client for a repository exc
 The system shall use gitoxide as its primary Git implementation for all repository read and write operations, avoiding libgit2 C-bindings in all critical paths.
 
 ### REQ-VCS-004 (Git Backend - Performance)
-*Corrected 2026-10 (spec research loop, Iteration 10):* the previous revision claimed "2x faster than equivalent C-Git" — a comparative claim with no defined benchmark protocol and therefore unverifiable. The system shall parallelize packfile generation and delta compression using rayon. Performance shall be verified against a published benchmark protocol: fixed corpora (1 TB / 10 M commit monorepo snapshot), fixed hardware class, `git pack-objects --all --delta-base-offset` as baseline, wall-clock and peak-RSS reported; the pass criterion is ≥1.5× wall-clock improvement on the same hardware and workload.
+*Corrected 2026-10 (spec research loop, Iteration 10):* the previous revision claimed "2x faster than equivalent C-Git": a comparative claim with no defined benchmark protocol and therefore unverifiable. The system shall parallelize packfile generation and delta compression using rayon. Performance shall be verified against a published benchmark protocol: fixed corpora (1 TB / 10 M commit monorepo snapshot), fixed hardware class, `git pack-objects --all --delta-base-offset` as baseline, wall-clock and peak-RSS reported; the pass criterion is ≥1.5× wall-clock improvement on the same hardware and workload.
 
 ### REQ-VCS-005 (Git Backend - Memory Safety)
 The system shall enforce `#![forbid(unsafe_code)]` in all authentication, authorization, and cryptographic code modules within CivitCore.
@@ -131,7 +131,7 @@ While hermetic mode is active for a build pipeline, the system shall reject all 
 The system shall generate an SBOM in SPDX or CycloneDX format for every build artifact produced, and cryptographically sign both the artifact and the SBOM using Sigstore/Cosign with an ephemeral key tied to the runner's OIDC identity.
 
 ### REQ-CI-008 (Provenance - Event-Driven)
-*Corrected 2026-10 (spec research loop round 2, Iteration 19; source: SLSA v1.0 spec — the Build track terminates at Level 3; "Level 4" exists only in the retired v0.9 draft).* When a build completes successfully, the system shall produce a signed **SLSA Build Level 3** provenance attestation (in-toto attestation envelope, predicates per the SLSA provenance schema) containing the build configuration, source commit hash, SBOM digest, and builder identity, and attach it to the pipeline run record; verification shall enforce signature-verification-before-policy-evaluation and shall require the attestation's subject digest to match the artifact digest exactly (YP-ATTEST-005).
+*Corrected 2026-10 (spec research loop round 2, Iteration 19; source: SLSA v1.0 spec: the Build track terminates at Level 3; "Level 4" exists only in the retired v0.9 draft).* When a build completes successfully, the system shall produce a signed **SLSA Build Level 3** provenance attestation (in-toto attestation envelope, predicates per the SLSA provenance schema) containing the build configuration, source commit hash, SBOM digest, and builder identity, and attach it to the pipeline run record; verification shall enforce signature-verification-before-policy-evaluation and shall require the attestation's subject digest to match the artifact digest exactly (YP-ATTEST-005).
 
 ### REQ-CI-009 (CDE - Ubiquitous)
 The system shall provide ephemeral Cloud Development Environments as Kubernetes Pods with pre-warmed VFS mounts and pre-installed dependencies, accessible via a browser-based IDE.
@@ -140,7 +140,7 @@ The system shall provide ephemeral Cloud Development Environments as Kubernetes 
 While a Cloud Development Environment pod is active, the system shall maintain a persistent VFS session and sync all file modifications bidirectionally between the developer's local workspace and the remote pod.
 
 ### REQ-CI-011 (Scheduling - Performance)
-*Corrected 2026-10 (spec research loop round 2, Iteration 18):* the previous revision demanded only "50,000 jobs/day" (≈0.6 jobs/s average — trivially weak for a 10k-developer platform) and contradicted REQ-CI-004's 500 ms budget with a 2 s figure. The system shall sustain a **mean of 50 scheduled jobs per second (4.3 M jobs/day) with bursts of 500 jobs/s for 60 s**, placing each job on a runner within 500 ms of trigger (p50) / 2 s (p99), consistent with REQ-CI-004; assignment shall be balanced so that no runner's queue exceeds `⌈J/R⌉ + ε` jobs while any runner is idle (YP-RUNNER-SCHED-004, no-starvation and capacity theorems).
+*Corrected 2026-10 (spec research loop round 2, Iteration 18):* the previous revision demanded only "50,000 jobs/day" (≈0.6 jobs/s average, trivially weak for a 10k-developer platform) and contradicted REQ-CI-004's 500 ms budget with a 2 s figure. The system shall sustain a **mean of 50 scheduled jobs per second (4.3 M jobs/day) with bursts of 500 jobs/s for 60 s**, placing each job on a runner within 500 ms of trigger (p50) / 2 s (p99), consistent with REQ-CI-004; assignment shall be balanced so that no runner's queue exceeds `⌈J/R⌉ + ε` jobs while any runner is idle (YP-RUNNER-SCHED-004, no-starvation and capacity theorems).
 
 ---
 
@@ -288,7 +288,7 @@ The system shall achieve a Web UI Time-to-Interactive (TTI) under 200ms for all 
 *Corrected 2026-10 (spec research loop round 2, Iteration 20).* The system shall support repositories up to 10TB in total size with 50 million or more commits without degradation of VFS mount time or query performance. Reachability/merge-base queries shall be generation-gated (REQ-VCS-014) with complexity `O(log n)` per negative test and bounded walks per `walk_cutoff_completes` (proof_git_dag.lean), never full-graph traversals; VFS mount shall populate only tree metadata (REQ-VCS-002/015).
 
 ### NFR-PERF-004 (API Throughput)
-The system shall handle at least 100,000 authenticated API requests per second across the CivitCore gateway cluster, verified by the load-test protocol of `benchmarks/` (request mix, payload sizes, and pass criteria as defined there) — *corrected 2026-10 to reference a concrete verification protocol; previously unverifiable as stated.*
+The system shall handle at least 100,000 authenticated API requests per second across the CivitCore gateway cluster, verified by the load-test protocol of `benchmarks/` (request mix, payload sizes, and pass criteria as defined there); *corrected 2026-10 to reference a concrete verification protocol; previously unverifiable as stated.*
 
 ### REQ-SEC-007 (Policy Engine Semantics - Ubiquitous)
 *Added 2026-10 (spec research loop, Iteration 4; source: Cedar/AWS 2023, Zanzibar/Google 2020).* The policy engine shall implement deny-override with default-deny semantics: any matching deny policy decides the request; otherwise any matching permit grants it; with no matching policy the request is denied. Policy evaluation shall be a total, non-recursive function over a finite policy list, and the resource/role hierarchy shall be acyclic with depth ≤ 10 (YP Axiom 4).
