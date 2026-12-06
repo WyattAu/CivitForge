@@ -91,7 +91,7 @@ spare capacity cluster-wide it always lands on an under-capacity shard
 (Theorem 1); removing a shard moves exactly its own keys (Theorem 3).
 
 The "15% tolerance" for vnode distribution above is an empirical ring-level
-figure (standard vnode analysis), not a hard bound — the deterministic
+figure (standard vnode analysis), not a hard bound; the deterministic
 worst-case bound is the capacity formula above.
 
 ## Resharding Procedure

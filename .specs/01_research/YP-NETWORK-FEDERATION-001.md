@@ -136,7 +136,7 @@ $$\phi(\text{op}_a) = \langle \ell_a, n_i \rangle, \; \phi(\text{op}_b) = \langl
 
 **Theorem 1 (Convergence Under Synchronous Network).** Under a synchronous network model with maximum message delay $\delta$ and a **full-mesh broadcast topology**, all nodes converge within time $T_{\text{sync}} \leq (k - 1) \cdot \delta$ after the last operation, where $k = |\mathcal{N}|$. Under an epidemic (gossip) anti-entropy protocol, the bound improves to $T_{\text{sync}} = O(\log k) \cdot \delta$ with high probability (Demers et al., 1987).
 
-*Correction (2026-10 review):* the previous revision omitted the topology assumption; $(k-1)\cdot\delta$ is the full-mesh (single relay) bound. The federation protocol must state which anti-entropy topology it uses — gossip is the default assumption at $k \geq 100$ nodes.
+*Correction (2026-10 review):* the previous revision omitted the topology assumption; $(k-1)\cdot\delta$ is the full-mesh (single relay) bound. The federation protocol must state which anti-entropy topology it uses; gossip is the default assumption at $k \geq 100$ nodes.
 
 **Theorem 2 (Convergence Bounds Under Partition; CAP Analysis).** During a network partition of duration $\Delta_t$ between nodes $n_i$ and $n_j$:
 - Divergence bound: The maximum number of concurrent conflicting operations is $2 \cdot \lambda \cdot \Delta_t$ (both sides generate operations at rate $\lambda$).
@@ -148,7 +148,7 @@ $$\phi(\text{op}_a) = \langle \ell_a, n_i \rangle, \; \phi(\text{op}_b) = \langl
 
 **Theorem 3 (Conflict Detection Correctness).** For any two operations $\text{op}_a, \text{op}_b$, the conflict predicate satisfies: if $\text{target}(\text{op}_a) \cap \text{target}(\text{op}_b) \neq \emptyset$ **and the operations are non-commutative under $\text{resolve}$** (e.g., both replace the same register), then $\text{conflict}(\text{op}_a, \text{op}_b) = \text{true}$.
 
-*Correction (2026-10 review):* the previous revision claimed overlap alone implies conflict — which contradicts Axiom 4 (commutative resolve) of this same paper. Concurrent operations on the same resource that commute (e.g., two users starring a repo, appending distinct comments, adding objects to the same subtree) must be auto-merged, exactly as CRDT semantics prescribe (Shapiro et al., 2011). The conflict predicate is therefore `overlap ∧ ¬commutes(op_a, op_b)`. Both directions are now stated as consequences of the operation algebra, not of target-set arithmetic alone.
+*Correction (2026-10 review):* the previous revision claimed overlap alone implies conflict; which contradicts Axiom 4 (commutative resolve) of this same paper. Concurrent operations on the same resource that commute (e.g., two users starring a repo, appending distinct comments, adding objects to the same subtree) must be auto-merged, exactly as CRDT semantics prescribe (Shapiro et al., 2011). The conflict predicate is therefore `overlap ∧ ¬commutes(op_a, op_b)`. Both directions are now stated as consequences of the operation algebra, not of target-set arithmetic alone.
 
 **Theorem 4 (Merkle Root Efficiency).** Comparing two states via Merkle root requires $O(1)$ network bandwidth for the root comparison, and $O(d)$ hash comparisons (each $O(b)$-wide at branching factor $b$) to locate the first divergence at depth $d$.
 
@@ -375,10 +375,10 @@ See `.specs/01_research/bibliography.md`. Key references for this paper:
 
 - [7] F. Mattern. "Virtual Time and Global States of Distributed Systems." *Proc. Workshop on Parallel and Distributed Algorithms*, 1989. (Vector clocks; the formal basis for causal ordering that this paper's Axiom 2 requires but previously cited only via Lamport timestamps, which give a total-order *extension* but not causality comparison between arbitrary concurrent ops.)
 - [8] C. J. Fidge. "Timestamps in message-passing systems that preserve the partial ordering." *Proc. 11th Australian Computer Science Conference*, 1988. (Independent co-discovery of vector clocks.)
-- [9] P. S. Almeida, C. Baquero, V. Fonte. "Interval Tree Clocks." *Proc. OPODIS*, 2008. (Clocks without a fixed identity set — the right primitive for federation nodes that join/leave dynamically; our per-node `vector_clock : List (NodeId × Nat)` assumes a static identity set, which breaks at dynamic membership.)
+- [9] P. S. Almeida, C. Baquero, V. Fonte. "Interval Tree Clocks." *Proc. OPODIS*, 2008. (Clocks without a fixed identity set; the right primitive for federation nodes that join/leave dynamically; our per-node `vector_clock : List (NodeId × Nat)` assumes a static identity set, which breaks at dynamic membership.)
 - [10] M. Shapiro, N. Preguiça, C. Baquero, M. Zawirski. "Conflict-free Replicated Data Types." *Proc. SSS*, 2011. (The formal ALG-SYNC-001 `resolve` commutativity requirement is an instance of a CRDT object; the paper supplies the join-semilattice framework Axiom 4 gestures at.)
 - [11] A. Demers et al. "Epidemic algorithms for replicated database maintenance." *Proc. PODC*, 1987. (Gossip anti-entropy: O(log k) convergence vs. the full-mesh bound in Theorem 1.)
-- [12] H. Sanjuan, S. Poyhtari, P. Teixeira, I. Psaras. "Merkle-CRDTs: Merkle-DAGs meet CRDTs." arXiv:2004.00107, 2020. https://arxiv.org/abs/2004.00107 *(ID and authorship verified against the arXiv API 2026-10-14.)* (Combines Merkle-DAG anti-entropy with CRDT convergence — precisely the architecture of ALG-SYNC-001; establishes that content-addressing + CRDT payload gives partition tolerance without a coordination server.)
+- [12] H. Sanjuan, S. Poyhtari, P. Teixeira, I. Psaras. "Merkle-CRDTs: Merkle-DAGs meet CRDTs." arXiv:2004.00107, 2020. https://arxiv.org/abs/2004.00107 *(ID and authorship verified against the arXiv API 2026-10-14.)* (Combines Merkle-DAG anti-entropy with CRDT convergence; precisely the architecture of ALG-SYNC-001; establishes that content-addressing + CRDT payload gives partition tolerance without a coordination server.)
 
 ### How other systems solve this (prior-art comparison)
 
@@ -391,7 +391,7 @@ See `.specs/01_research/bibliography.md`. Key references for this paper:
 | Riak | Dotted version vectors | Reconciles sibling conflicts causally |
 | ForgeFed | ActivityPub inboxes | Delivery, not convergence; CivitForge adds the sync layer |
 
-**Verdict:** anti-entropy sync of content-addressed state is solved engineering (Cassandra/IPFS); what remains genuinely open at our scale is *DAG-aware divergence minimization for Git refs under federation* (generation-number windows + chunk ranges) — that is CivitForge's actual contribution, and the Lean theorems in this iteration formalize exactly that boundary: convergence given complete event exchange, losslessness of healing, and causal order preservation under topologically-ordered logs.
+**Verdict:** anti-entropy sync of content-addressed state is solved engineering (Cassandra/IPFS); what remains genuinely open at our scale is *DAG-aware divergence minimization for Git refs under federation* (generation-number windows + chunk ranges); that is CivitForge's actual contribution, and the Lean theorems in this iteration formalize exactly that boundary: convergence given complete event exchange, losslessness of healing, and causal order preservation under topologically-ordered logs.
 
 ---
 
@@ -400,17 +400,17 @@ See `.specs/01_research/bibliography.md`. Key references for this paper:
 *Sources verified 2026-10-14: RFC 9421 (datatracker.ietf.org/doc/html/rfc9421);
 ForgeFed vocabulary/spec (forgefed.peers.community, codeberg.org/ForgeFed/ForgeFed);
 gittuf NDSS 2025 (see Iteration 15). Note: the old forgefed.peers.community
-"verification" page is gone (404) — the living spec is the Codeberg repo.*
+"verification" page is gone (404); the living spec is the Codeberg repo.*
 
 | Source | Finding | Impact |
 |---|---|---|
-| RFC 9421 (HTTP Message Signatures, IETF 2024) | `@signature-params` with created/expires and derived components (method, authority, path, content-digest); signatures are *time-limited*, not replay-proof | Signature validity inside the expires window is not replay safety — the inbox needs a seen-set (REQ-FED-016) |
-| ForgeFed (Codeberg) | AP activities keyed by activity `id`; inbox delivery is at-least-once in practice (retries are mandated behavior on the sending side) | Duplicate delivery is the *expected* case, not an anomaly — idempotent inbox required |
+| RFC 9421 (HTTP Message Signatures, IETF 2024) | `@signature-params` with created/expires and derived components (method, authority, path, content-digest); signatures are *time-limited*, not replay-proof | Signature validity inside the expires window is not replay safety; the inbox needs a seen-set (REQ-FED-016) |
+| ForgeFed (Codeberg) | AP activities keyed by activity `id`; inbox delivery is at-least-once in practice (retries are mandated behavior on the sending side) | Duplicate delivery is the *expected* case, not an anomaly; idempotent inbox required |
 | AP ecosystems (Mastodon/GoToSocial practice) | Inbox dedup by (actor, activity id); housekeeping windows | Validates the windowed seen-set design |
 | gittuf RSL (NDSS 2025) | Ref-state log with skip-annotations makes rewrites visible | Complementary to REQ-FED-017: ref transparency above transport signatures |
 
 **Gap found and closed:** `civit-federation` verified signatures (with
-created/expires) but had **no inbox-side replay guard** — a redelivered
+created/expires) but had **no inbox-side replay guard**; a redelivered
 signed activity inside the signature lifetime would re-fire side effects.
 New inbox model (windowed (actor, activity-id) seen-set) specified,
 machine-checked (`inboxAccept_rejects_replay`,
@@ -419,5 +419,5 @@ machine-checked (`inboxAccept_rejects_replay`,
 
 **Solved vs unsolved:** inbox idempotency is solved (seen-set + window);
 the genuinely unsolved piece is *cross-instance* dedup under adversarial
-IDs (attacker mints fresh IDs for semantically identical content) — content
+IDs (attacker mints fresh IDs for semantically identical content); content
 hashing of activity payloads is the mitigation and remains roadmap.

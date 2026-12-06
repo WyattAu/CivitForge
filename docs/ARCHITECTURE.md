@@ -6,7 +6,7 @@ Crate-level architecture, data flow, and design decisions for the CivitForge wor
 
 12-crate workspace (plus `civit-desktop`, excluded from workspace build), Rust edition 2024, `#![forbid(unsafe_code)]` enforced.
 
-```
+```text
 CivitForge/
 ├── Cargo.toml              # Workspace root
 ├── rust-toolchain.toml     # Rust 1.88, clippy, rustfmt
@@ -38,7 +38,7 @@ CivitForge/
 
 ## Crate Dependency Graph
 
-```
+```text
                          ┌──────────────┐
                          │   civit-ui   │  Leptos WASM + SSR frontend
                          └──────┬───────┘
@@ -247,7 +247,7 @@ Leptos CSR WASM frontend with Tailwind CSS v4. Includes Kanban boards for issue 
 
 ### Git push to code review
 
-```
+```text
 Developer -> SSH/HTTP -> civit-core API -> civit-git (gitoxide store) -> EventBus
                                                                       |
                                               DiffAnalyzer -> ReviewAgent<T: VectorDb>
@@ -259,7 +259,7 @@ Developer -> SSH/HTTP -> civit-core API -> civit-git (gitoxide store) -> EventBu
 
 ### CI pipeline
 
-```
+```text
 Push Event -> EventBus -> civit-ci PipelineEngine.execute_step()
                           |
              civit-pipeline YAML parse -> step validation
@@ -271,7 +271,7 @@ Push Event -> EventBus -> civit-ci PipelineEngine.execute_step()
 
 ### Authentication flow
 
-```
+```text
 Request -> civit-core middleware -> civit-auth (JWT/LDAP/PAT validation)
                                         |
                                civit-db session lookup

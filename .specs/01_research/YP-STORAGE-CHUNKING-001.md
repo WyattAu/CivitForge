@@ -338,9 +338,9 @@ concepts:
 ### Spec changes made in this iteration
 
 1. Corrected Definition 1 (Gear recurrence), Axiom 1, Theorem 2, Theorem 3 as marked above.
-2. Added **ALG-CDC-001b (normalized chunking)**, following FastCDC §3.3: define the secondary boundary $s_i = M_s + (M_a - M_s)/2$ and two masks — a soft mask $T_S$ with $\mathrm{bits}(T)-1$ bits (doubles the boundary probability) used while size $< s_i$, and the normal mask $T$ used while $s_i \leq$ size $< M_a$. This restores the tight chunk-size distribution that sub-minimum skipping otherwise skews.
+2. Added **ALG-CDC-001b (normalized chunking)**, following FastCDC §3.3: define the secondary boundary $s_i = M_s + (M_a - M_s)/2$ and two masks; a soft mask $T_S$ with $\mathrm{bits}(T)-1$ bits (doubles the boundary probability) used while size $< s_i$, and the normal mask $T$ used while $s_i \leq$ size $< M_a$. This restores the tight chunk-size distribution that sub-minimum skipping otherwise skews.
 3. Added **REQ-LFS-012** (chunking parameter secrecy) and **REQ-LFS-013** (pluggable chunker trait) to `00_requirements/requirements.md`.
-4. Bibliography corrected: FastCDC is Xia et al., USENIX ATC 2016 — the previously cited "Yuan, Xue, Guo, MSST 2019" does not exist.
+4. Bibliography corrected: FastCDC is Xia et al., USENIX ATC 2016; the previously cited "Yuan, Xue, Guo, MSST 2019" does not exist.
 5. Lean proof `proof_chunking.lean` rewritten: real terminating chunker, proved bounds/coverage/locality/determinism/dedup theorems, zero `sorry`.
 
 ---

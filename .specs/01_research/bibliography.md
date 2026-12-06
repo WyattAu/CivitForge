@@ -10,7 +10,7 @@ This document collects all references cited across the CivitForge Yellow Paper s
     - https://git-scm.com/book/en/v2
     - Foundational reference for the Git object model, packfile format, and DAG structure.
 
-[2] **Sebastian Thiel.** "gitoxide — An idiomatic, safe and pure Rust implementation of Git."
+[2] **Sebastian Thiel.** "gitoxide; An idiomatic, safe and pure Rust implementation of Git."
     - Repository: https://github.com/Byron/gitoxide
     - The pure-Rust Git library used by CivitForge for all VCS operations.
     - Key crates: `gix` (core), `gix-features` (parallel pack generation), `gix-object` (object model).
@@ -25,7 +25,7 @@ This document collects all references cited across the CivitForge Yellow Paper s
 
 [5] **D. E. Knuth.** *The Art of Computer Programming, Vol. 1: Fundamental Algorithms.* Addison-Wesley, 1968 (Section 2.2.3, topological sorting); **M. Bender, G. Pemmasani, S. Skiena, P. Sumazin.** "Lowest Common Ancestors in Trees and Directed Acyclic Graphs." *Journal of Algorithms*, 57(2), pp. 154–168, 2005. DOI: 10.1016/j.jalgor.2005.04.006
     - Foundations for topological sort and DAG-LCA used in reachability and merge-base algorithms (ALG-PACK-001).
-    - **Correction (2026-10):** this entry previously cited "R. Kosaraju, 'Finding the topological ordering of a DAG', unpublished manuscript, 1978" — a reference we could not verify to exist.
+    - **Correction (2026-10):** this entry previously cited "R. Kosaraju, 'Finding the topological ordering of a DAG', unpublished manuscript, 1978"; a reference we could not verify to exist.
 
 [6] **Junio C Hamano, Jason Merrill.** "Git pack format version 2." Git documentation.
     - https://git-scm.com/docs/pack-format
@@ -39,7 +39,7 @@ This document collects all references cited across the CivitForge Yellow Paper s
     - *Proc. 2016 USENIX Annual Technical Conference (USENIX ATC 16)*, pp. 101–114, Denver, CO, June 2016.
     - https://www.usenix.org/conference/atc16/technical-sessions/presentation/xia
     - The core algorithm implemented in CivitForge's LFS+ engine. Introduces Gear hash judgment, sub-minimum cut-point skipping, and normalized chunking.
-    - **Correction (2026-10):** this entry previously cited "Y. Yuan, C. Xue, D. Guo, IEEE MSST 2019, DOI 10.1109/MSST.2019.00017" — a citation that does not exist. Verified against the USENIX program on 2026-10-14.
+    - **Correction (2026-10):** this entry previously cited "Y. Yuan, C. Xue, D. Guo, IEEE MSST 2019, DOI 10.1109/MSST.2019.00017"; a citation that does not exist. Verified against the USENIX program on 2026-10-14.
 
 [7a] **M. Gregoriadis, L. Balduf, B. Scheuermann, J. Pouwelse.** "Benchmarking Content-Defined Chunking Algorithms for Data Deduplication."
     - *arXiv:2610.13704*, accepted at ICDE 2027.
@@ -243,7 +243,7 @@ This document collects all references cited across the CivitForge Yellow Paper s
     - Serialized MVCC with read uncertainty intervals; FDB's transaction log / commit-path durability; TrueTime-style bounded clock uncertainty as the model for federation timestamp bounds.
 
 [43] **D. Karger, E. Lehman, T. Leighton, et al.** "Consistent Hashing and Random Trees: Distributed Caching Protocols for Relieving Hot Spots on the World Wide Web." *ACM STOC*, 1997. / **D. G. Thaler, C. V. Ravishankar.** "Using Name-Based Mappings to Increase Hit Rates." *IEEE/ACM Transactions on Networking*, 6(1), 1998 (rendezvous/HRW hashing). / **M. D. Mitzenmacher.** "The Power of Two Choices in Randomized Load Balancing." *IEEE TPDS*, 12(10), 2001.
-    - Consistent hashing ring; rendezvous (highest-random-weight) hashing — minimal disruption, distributed k-agreement, no token metadata; power-of-two-choices for load balance.
+    - Consistent hashing ring; rendezvous (highest-random-weight) hashing; minimal disruption, distributed k-agreement, no token metadata; power-of-two-choices for load balance.
 
 [44] **J. Lamping, E. Veach.** "A Fast, Minimal Memory, Consistent Hash Algorithm."
     - https://arxiv.org/abs/1406.2294
@@ -259,45 +259,45 @@ This document collects all references cited across the CivitForge Yellow Paper s
 
 [47] **K. Gummerus.** "HTTP Message Signatures." *RFC 9421*, IETF, 2024.
     - https://datatracker.ietf.org/doc/html/rfc9421
-    - Signature input construction, `@signature-params`, derived components — the modern replacement for the deprecated draft-cavage-http-signatures used by Mastodon/ForgeFed ecosystems.
+    - Signature input construction, `@signature-params`, derived components; the modern replacement for the deprecated draft-cavage-http-signatures used by Mastodon/ForgeFed ecosystems.
 
 [48] **J. Jegou, M. Douze, C. Schmid.** "Product Quantization for Nearest Neighbor Search." *IEEE TPAMI*, 2011. / **J. Gao, Y. Gou, Y. Xu, Y. Yang, C. Long, R. C.-W. Wong.** "Practical and Asymptotically Optimal Quantization of High-Dimensional Vectors in Euclidean Space for Approximate Nearest Neighbor Search."
     - https://ieeexplore.ieee.org/document/5432202 , https://arxiv.org/abs/2409.09913
-    - PQ asymmetric distance computation; the RaBitQ line of 1-bit quantization with unbiased estimators and rigorous error bounds (extended-RaBitQ inherits the guarantees and is space-error optimal) — re-ranking model for bounded-recall ANN in YP-AI-RAG-001.
+    - PQ asymmetric distance computation; the RaBitQ line of 1-bit quantization with unbiased estimators and rigorous error bounds (extended-RaBitQ inherits the guarantees and is space-error optimal); re-ranking model for bounded-recall ANN in YP-AI-RAG-001.
 
 [49] **M. Isard, V. Prabhakaran, J. Currey, et al.** "Quincy: Fair Scheduling for Distributed Computing Clusters." *ACM SOSP*, 2009. / **I. Gog, M. Schwarzkopf, A. Gleave, R. N. M. Watson, S. Hand.** "Firmament: Fast, Centralized Cluster Scheduling at Scale." *USENIX OSDI*, 2016.
     - https://www.usenix.org/conference/osdi16/technical-sessions/presentation/gog
-    - Quincy min-cost-flow fairness; Firmament's fast flow-based scheduling (O(10k) placement decisions/second) — justifies the flow-based formulation in YP-RUNNER-SCHED-004.
+    - Quincy min-cost-flow fairness; Firmament's fast flow-based scheduling (O(10k) placement decisions/second); justifies the flow-based formulation in YP-RUNNER-SCHED-004.
 
 [50] **SLSA contributors.** "SLSA Provenance Specification v1.0."
     - https://slsa.dev/spec/v1.0/
-    - Build levels L0–L3 in v1.0 (L4 removed; source track separated); in-toto attestation envelope format — corrected the obsolete "SLSA L4" requirement in REQ-CI-008 (Iteration 19).
+    - Build levels L0–L3 in v1.0 (L4 removed; source track separated); in-toto attestation envelope format; corrected the obsolete "SLSA L4" requirement in REQ-CI-008 (Iteration 19).
 
 [51] **in-toto contributors.** "Attestation Spec (ITA v1)." / **Sigstore.** "Fulcio and Rekor transparency model."
     - https://github.com/in-toto/attestation , https://docs.sigstore.dev/
-    - Predicate-based attestations bound to subjects by digest; Rekor transparency log inclusion proofs — verification ordering obligations in YP-ATTEST-005.
+    - Predicate-based attestations bound to subjects by digest; Rekor transparency log inclusion proofs; verification ordering obligations in YP-ATTEST-005.
 
 [52] **J. Dean, L. A. Barroso.** "The Tail at Scale."
     - *Communications of the ACM*, vol. 56, no. 2, pp. 74–80, 2013.
     - DOI: 10.1145/2408776.2408794
-    - Coordinated queueing, hedged requests, micro-partitioning — p99 latency modeling basis for the NFR performance audit (Round 2, Iteration 20).
+    - Coordinated queueing, hedged requests, micro-partitioning; p99 latency modeling basis for the NFR performance audit (Round 2, Iteration 20).
 
 [53] **N. Gunther.** "Universal Law of Computational Scalability."
     - In: "Guerrilla Capacity Planning", Springer, 2007.
-    - USL: C(N) = N / (1 + α(N−1) + βN(N−1)) — coherence-penalty bounds for concurrency scaling claims in NFR-PERF verification.
+    - USL: C(N) = N / (1 + α(N−1) + βN(N−1)); coherence-penalty bounds for concurrency scaling claims in NFR-PERF verification.
 
 [60] **E. Cohen, E. Halperin, H. Kaplan, U. Zwick.** "Reachability and Distance Queries via 2-Hop Labels." *SIAM J. Comput.* 32(5), 2003.
     - https://doi.org/10.1137/s0097539702403098
-    - Canonical 2-hop labeling: reachability iff label intersection nonempty — the theoretical ceiling for forge-scale reachability indexes.
+    - Canonical 2-hop labeling: reachability iff label intersection nonempty; the theoretical ceiling for forge-scale reachability indexes.
 
 [61] **Y. Yıldırım, V. Chaoji, M. J. Zaki.** "GRAIL: Reachability Indexes for Large Graphs." *PVLDB* 3(1-2), 2010; *VLDB J.* 21(4), 2012.
     - https://doi.org/10.14778/1920841.1920879
-    - Randomized interval labeling: linear space, scalable index — alternative to generation gating for arbitrary DAGs.
+    - Randomized interval labeling: linear space, scalable index; alternative to generation gating for arbitrary DAGs.
 
 [62] **L. Bulteau, R. David (Octobus), P. Horn, T. Tran-Girard.** "Dichotomy for reachability and label synchronisation in large version-controlled repositories." 2024.
     - https://hal.science/hal-04778558
-    - Complexity dichotomy + label synchronization for reachability in version-controlled DAGs — the open incremental-maintenance-under-force-push question, formally framed.
+    - Complexity dichotomy + label synchronization for reachability in version-controlled DAGs; the open incremental-maintenance-under-force-push question, formally framed.
 
 [63] **gittuf (OpenSSF).** "gittuf: security metadata for Git repositories." NDSS 2025.
     - https://gittuf.dev/ , https://www.ndss-symposium.org/wp-content/uploads/2025-1008-paper.pdf
-    - TUF-style policy in refs/gittuf/*; Reference State Log makes force-pushes visible (skip annotations) — adopted direction for REQ-VCS ref transparency.
+    - TUF-style policy in refs/gittuf/*; Reference State Log makes force-pushes visible (skip annotations); adopted direction for REQ-VCS ref transparency.

@@ -403,11 +403,11 @@ See `.specs/01_research/bibliography.md`. Key references:
 | Source | Finding | Impact |
 |---|---|---|
 | HNSW (already cited [23]) | Graph ANN; Qdrant's engine | Unchanged; the *formal* layer here covers embedding math, not the index |
-| Matryoshka Representation Learning (arXiv:2205.13147) | Truncated embeddings preserve ranking — enables cheap re-ranking before full-res scoring | Adopted as a follow-up: the JL theorems now formalize the *contract* such truncations must satisfy |
+| Matryoshka Representation Learning (arXiv:2205.13147) | Truncated embeddings preserve ranking; enables cheap re-ranking before full-res scoring | Adopted as a follow-up: the JL theorems now formalize the *contract* such truncations must satisfy |
 | Dense+BM25 hybrid with reciprocal rank fusion (production standard, e.g. Elastic/OpenSearch) | Pure-vector retrieval underperforms hybrid on code identifiers | REQ-AI-003 unchanged; retrieval-fusion contract to be formalized in a future YP |
 | ColBERT-style late interaction | Token-level max-sim scoring beats single-vector for code | Out of scope for the storage formalization; noted for CivitBrain roadmap |
 
-**Verdict:** cosine-similarity bounds are pure linear algebra (Cauchy–Schwarz) — now machine-checked rather than assumed. JL dimension reduction is *probabilistic*; the previous `True`-typed theorems hid this. They now state the conditional contract (given an ε-JL map, retrieval is faithful), which is the honest formalization.
+**Verdict:** cosine-similarity bounds are pure linear algebra (Cauchy–Schwarz); now machine-checked rather than assumed. JL dimension reduction is *probabilistic*; the previous `True`-typed theorems hid this. They now state the conditional contract (given an ε-JL map, retrieval is faithful), which is the honest formalization.
 
 **Spec changes:** `CivitforgeProofs/proof_rag.lean` rewritten (real Cauchy–Schwarz via Lagrange-completion induction; `rsqrt` → `Real.sqrt`; JL conditional contract; `topK = take k` theorems; similarity-interval validity). Zero `sorry`.
 
@@ -415,7 +415,7 @@ See `.specs/01_research/bibliography.md`. Key references:
 
 ## Cutting-Edge Review (2026-10 Round 2, Iteration 17)
 
-*Sources verified 2026-10-14: Extended-RaBitQ arXiv:2409.09913 (fetched —
+*Sources verified 2026-10-14: Extended-RaBitQ arXiv:2409.09913 (fetched:
 "Gao, Gou, Xu, Yang, Long, Wong: Practical and Asymptotically Optimal
 Quantization..."; the abstract confirms RaBitQ's rigorous theoretical
 guarantees and 32× compression); Product Quantization (Jegou/Douze/Schmid,
@@ -427,24 +427,24 @@ TPAMI 2011).*
 | PQ (TPAMI 2011) | Asymmetric distance computation (query unquantized vs codes) | The ADC trick is the re-rank loop's inner step |
 
 **Gap closed:** nothing in the spec bounded how far quantized scores may
-deviate from exact scores — i.e., nothing justified that re-ranking is
+deviate from exact scores; i.e., nothing justified that re-ranking is
 *safe*. New machine-checked results in `proof_rag.lean`:
 
-1. `quantize_err_sqnorm` — grid quantization residual: `‖v − q(v)‖² ≤ n·(g/2)²`.
-2. `dotP_perturb_bound` — quantized inner products deviate from exact inner
+1. `quantize_err_sqnorm`; grid quantization residual: `‖v − q(v)‖² ≤ n·(g/2)²`.
+2. `dotP_perturb_bound`; quantized inner products deviate from exact inner
    products by at most `|(v−q(v))·w| + |q(v)·(w−q(w))|` (Cauchy–Schwarz).
 
 Together: a quantized top-K candidate set re-ranked exactly never loses a
 vector whose true-similarity margin to the K-th place exceeds twice the
 bound. **Solved vs unsolved:** score-perturbation bounds are solved; the
 unsolved piece is *code-aware margin estimation at query time* (knowing the
-bound per candidate, not just globally) — recorded for the roadmap.
+bound per candidate, not just globally); recorded for the roadmap.
 
 ### Spec changes made in this iteration
 
 1. Round-2 review section (this one); bibliography [48] already corrected in
    Iteration 11 bookkeeping (Extended-RaBitQ verified fetch).
 2. REQ-AI-012 (quantized index + exact re-rank) added.
-3. `proof_rag.lean` extended with the two theorems — 0 sorry.
-4. `crates/civit-brain/src/quantization.rs` — grid quantizer with the
+3. `proof_rag.lean` extended with the two theorems; 0 sorry.
+4. `crates/civit-brain/src/quantization.rs`; grid quantizer with the
    dimension-scaled error bound under test, plus the exact re-rank step.

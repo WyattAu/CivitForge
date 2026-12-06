@@ -137,7 +137,7 @@
 
 ---
 
-## 2026-10 Spec Research Loop — New Traceability Entries
+## 2026-10 Spec Research Loop; New Traceability Entries
 
 | Artifact | Traces To | Type |
 |---|---|---|

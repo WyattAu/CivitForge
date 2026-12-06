@@ -86,7 +86,7 @@ $$\text{MB}(c_a, c_b) = \text{LCA}_G(c_a, c_b) = \{c \in \text{reachable}(c_a) \
 $$h(o_1) = h(o_2) \implies o_1 = o_2$$
 The hash function $H$ is collision-resistant; identical content always yields identical hashes, and distinct content yields distinct hashes with probability $1 - 2^{-256}$.
 
-*Status note (2026-10 review):* this is a **computational assumption**, not a theorem — no hash is injective. Every downstream claim that invokes injectivity (object uniqueness, Merkle root identification) must carry it as an explicit hypothesis. The Lean formalization (`CivitforgeProofs/proof_git_dag.lean`) parameterizes over an abstract node-hash with an injectivity hypothesis, making the assumption auditable instead of implicit.
+*Status note (2026-10 review):* this is a **computational assumption**, not a theorem; no hash is injective. Every downstream claim that invokes injectivity (object uniqueness, Merkle root identification) must carry it as an explicit hypothesis. The Lean formalization (`CivitforgeProofs/proof_git_dag.lean`) parameterizes over an abstract node-hash with an injectivity hypothesis, making the assumption auditable instead of implicit.
 
 **Axiom 2 (Object Immutability).** Once an object $o$ is stored with identifier $h(o)$, the binding $h(o) \mapsto o$ is permanent. No operation may mutate the content of a stored object. New versions are new objects with new hashes.
 
@@ -127,11 +127,11 @@ $$\nexists \; c_0, c_1, \ldots, c_{k-1} \in V : (c_i, c_{(i+1) \bmod k}) \in E \
 
 **Theorem 2 (Merge Conflict Detection).** Given commits $c_a$ and $c_b$ with merge base $m = \text{MB}(c_a, c_b)$, let $D_a = \text{diff}(m, c_a)$ and $D_b = \text{diff}(m, c_b)$ be the respective tree diffs (sets of changed paths). If $p \in D_a \cap D_b$ and the resulting content at $p$ differs, then $p$ is a content-level conflict that cannot be auto-resolved.
 
-*Correction (2026-10 review):* the previous revision stated this as an **iff** ("a merge conflict exists iff $D_a \cap D_b \neq \emptyset$ and contents differ"). That is false in both directions: (a) content-level conflicts are not the only conflict class — modify/delete, mode-change, file/directory type-change, and rename/rename conflicts are all detected by real merge engines and are not characterized by shared paths with differing content; (b) $D_a \cap D_b \neq \emptyset$ with identical resulting content merges cleanly. The corrected statement is the sound direction only. Complete conflict semantics live in the merge strategy layer (ort/merge-ort equivalent), not in path-set algebra.
+*Correction (2026-10 review):* the previous revision stated this as an **iff** ("a merge conflict exists iff $D_a \cap D_b \neq \emptyset$ and contents differ"). That is false in both directions: (a) content-level conflicts are not the only conflict class; modify/delete, mode-change, file/directory type-change, and rename/rename conflicts are all detected by real merge engines and are not characterized by shared paths with differing content; (b) $D_a \cap D_b \neq \emptyset$ with identical resulting content merges cleanly. The corrected statement is the sound direction only. Complete conflict semantics live in the merge strategy layer (ort/merge-ort equivalent), not in path-set algebra.
 
 **Theorem 3 (Merge Base Complexity).** Computing the merge base $\text{MB}(c_a, c_b)$ in a DAG $G$ with $n$ vertices and $m$ edges can be done in $O(n + m)$ time (single-LCA case) via reachability labeling; the general criss-cross case may require enumerating multiple minimal common ancestors.
 
-*Correction (2026-10 review):* the previous revision credited this to "[Kosaraju, 1978]", an unpublished manuscript that we cannot verify exists — the citation has been removed from the bibliography. The verifiable anchors are: Aho–Hopcroft–Ullman's $O(n + m)$ DAG-LCA preprocessing (1976), Bender et al., "Lowest Common Ancestors in Trees and Directed Acyclic Graphs," *J. Algorithms* 57(2), 2005, and Git's practical paint-down-to-common-ancestors merge-base algorithm. Git additionally maintains a **commit-graph** file with generation numbers that bounds merge-base work by generation difference rather than full traversal.
+*Correction (2026-10 review):* the previous revision credited this to "[Kosaraju, 1978]", an unpublished manuscript that we cannot verify exists; the citation has been removed from the bibliography. The verifiable anchors are: Aho–Hopcroft–Ullman's $O(n + m)$ DAG-LCA preprocessing (1976), Bender et al., "Lowest Common Ancestors in Trees and Directed Acyclic Graphs," *J. Algorithms* 57(2), 2005, and Git's practical paint-down-to-common-ancestors merge-base algorithm. Git additionally maintains a **commit-graph** file with generation numbers that bounds merge-base work by generation difference rather than full traversal.
 
 **Theorem 4 (Pack Integrity).** A packfile $\mathcal{P} = \langle \Delta_1, \Delta_2, \ldots, \Delta_k \rangle$ with a valid SHA-256 index can be fully reconstructed to the set of loose objects $\{o_1, \ldots, o_k\}$ iff the dependency graph of delta bases within $\mathcal{P}$ is a DAG (no circular delta references).
 
@@ -215,7 +215,7 @@ ALG-PACK-001(objects: [Object], threads: P, max_depth: D_max, window: W) -> (Pac
 DELTA_COMPRESS_SHARD(shard: [Object], D_max: int, W: int) -> (hash, [Delta]):
     // For each blob, find best delta candidate in sliding window
     results = []
-    SORT_BY_SIZE_DESC(shard)  // Largest objects first — better delta bases
+    SORT_BY_SIZE_DESC(shard)  // Largest objects first; better delta bases
     FOR i IN 0..len(shard):
         best_delta = NONE
         best_savings = 0
@@ -355,10 +355,10 @@ concepts:
 ### How other systems solve the same problems
 
 - **Acyclicity:** Git (construction + commit-graph), IPFS (construction), Merkle 1989 (tree structure). All solve it by construction, never by post-hoc detection. Our spec now does the same (Axiom 3 enforcement note + REQ-VCS-014).
-- **Merkle root identification:** CT logs prove inclusion/consistency with auditable proofs; IPFS CIDs identify subtrees. Nobody proves root-uniqueness unconditionally — it is always modulo hash collision resistance. Our previous proof claimed `tree_hash = tree_hash' ∨ tree_hash ≠ tree_hash'` (a vacuous tautology) — replaced with an injectivity-conditional theorem that actually has content.
+- **Merkle root identification:** CT logs prove inclusion/consistency with auditable proofs; IPFS CIDs identify subtrees. Nobody proves root-uniqueness unconditionally; it is always modulo hash collision resistance. Our previous proof claimed `tree_hash = tree_hash' ∨ tree_hash ≠ tree_hash'` (a vacuous tautology); replaced with an injectivity-conditional theorem that actually has content.
 - **Reachability:** Git bit-parallel generation-number walks (Corollary 1 above is consistent with this); gko/forgefs? no widely-adopted alternative at 50M-commit scale.
 
-**Verdict:** nothing here is an unsolved research problem — it is solved engineering, and the honest formalization (explicit injectivity hypotheses, constructive acyclicity, generation numbers) is what CivitForge adds. The previous Lean file's `Reachable` inductive was degenerate (its "transitive" constructor concluded exactly its hypothesis), and `object_uniqueness_by_hash`/`content_addressable_collision_free` were false as stated — both fixed in this iteration.
+**Verdict:** nothing here is an unsolved research problem; it is solved engineering, and the honest formalization (explicit injectivity hypotheses, constructive acyclicity, generation numbers) is what CivitForge adds. The previous Lean file's `Reachable` inductive was degenerate (its "transitive" constructor concluded exactly its hypothesis), and `object_uniqueness_by_hash`/`content_addressable_collision_free` were false as stated; both fixed in this iteration.
 
 ### Spec changes made in this iteration
 
@@ -383,7 +383,7 @@ See `.specs/01_research/bibliography.md`. Key references for this paper:
 ## Cutting-Edge Review (2026-10 Round 2, Iteration 15)
 
 *Sources fetched and verified 2026-10-14. Corrections to Round-1-era lore: the
-generation-number "2019 clock-skew disable" never happened — the verified
+generation-number "2019 clock-skew disable" never happened; the verified
 events are the 2018 performance rollback (gen-ordering in `paint_down_to_common`
 made linux merge-base 0.122s → 0.547s; commit-date ordering restored by
 default, 091f4cf) and the 2022 GDAT chunk bankruptcy (wrong corrected-commit-date
@@ -394,18 +394,18 @@ writes; GDAT/GDOV renamed GDA2/GDO2, 6dbf4b8).*
 | commit-graph format + design docs | 30-bit topological levels (CDAT) + corrected commit dates (GDA2 offsets, MSB-flag overflow GDO2); soundness property "gen(A) ≤ gen(B) ⇒ A cannot reach B"; split chains require all-or-nothing GDAT; refused under grafts/replace/shallow | REQ-VCS-014 formalized: strict monotonicity ⇒ O(1) negative ancestor tests + bounded walks; **machine-checked** in `proof_git_dag.lean` (`not_ancestor_by_generation`, `walk_cutoff_completes`) |
 | commit-reach.c / merge-base docs | `repo_in_merge_bases_many` gates with O(refs) generation checks; `paint_down_to_common` seeded with `min_generation` | CivitForge merge-base adopts the identical two-phase gate |
 | bitmap-format.adoc | EWAH bitmaps in pack/MIDX pseudo-pack order; one bitmap per repo; accelerated only when walk tips hit bitmap commits; pseudo-merge bitmaps for multi-tip | Recorded as the batch-export accelerator path (perf workstream, not a correctness requirement) |
-| 2-hop labels (Cohen et al. SJC 2003), GRAIL (PVLDB 2010), Bulteau et al. 2024 (HAL) | Labeling theory ceiling; GRAIL linear-space intervals; the 2024 dichotomy paper frames incremental label synchronization in version-controlled DAGs | The genuinely **unsolved** problem: incremental reachability-index maintenance under force-push/rewrite — Git's answer is monotone append (split chains), never partial invalidation; recorded as the research roadmap item; gittuf RSL makes rewrites detectable (complementary) |
+| 2-hop labels (Cohen et al. SJC 2003), GRAIL (PVLDB 2010), Bulteau et al. 2024 (HAL) | Labeling theory ceiling; GRAIL linear-space intervals; the 2024 dichotomy paper frames incremental label synchronization in version-controlled DAGs | The genuinely **unsolved** problem: incremental reachability-index maintenance under force-push/rewrite; Git's answer is monotone append (split chains), never partial invalidation; recorded as the research roadmap item; gittuf RSL makes rewrites detectable (complementary) |
 
 **Verdict (solved vs unsolved):** generation-gated queries are solved and now
 proved here; what no deployed system solves is *incremental* index maintenance
-under history rewriting (the 2022 GDAT bankruptcy is the cautionary tale) —
+under history rewriting (the 2022 GDAT bankruptcy is the cautionary tale);
 we adopt append-only index layers + full-rebuild thresholds, never partial
 invalidation, and scope that honestly.
 
 ### Spec changes made in this iteration
 
 1. `proof_git_dag.lean` extended: `not_ancestor_by_generation` (O(1) negative
-   test), `walk_cutoff_completes` (bounded-walk completeness) — 0 sorry.
+   test), `walk_cutoff_completes` (bounded-walk completeness); 0 sorry.
 2. Bibliography [45] rewritten with the verified 2018/2022 history; [60]–[63]
    added (2-hop, GRAIL, Bulteau 2024, gittuf/NDSS 2025).
 3. REQ-VCS-014 unchanged (already stated generation gating); the enforcement
