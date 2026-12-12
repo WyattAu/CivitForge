@@ -28,7 +28,7 @@ jobs:
   # Pure data types — the contract surface. Highest standards.
   shared-types:
     continue-on-error: true
-    uses: WyattAu/engineering-standards/.github/workflows/rust-kit.yml@main
+    uses: WyattAu/engineering-standards/.github/workflows/rust-kit.yml@kit-v1
     with:
       tier: a
       package: civit-shared
@@ -36,7 +36,7 @@ jobs:
   # Server core — Tier B until unwrap debt is cleared.
   core:
     continue-on-error: true
-    uses: WyattAu/engineering-standards/.github/workflows/rust-kit.yml@main
+    uses: WyattAu/engineering-standards/.github/workflows/rust-kit.yml@kit-v1
     with:
       tier: b
       package: civit-core
@@ -44,7 +44,7 @@ jobs:
   # Auth boundary.
   auth:
     continue-on-error: true
-    uses: WyattAu/engineering-standards/.github/workflows/rust-kit.yml@main
+    uses: WyattAu/engineering-standards/.github/workflows/rust-kit.yml@kit-v1
     with:
       tier: b
       package: civit-auth
@@ -52,7 +52,7 @@ jobs:
   # WASM UI.
   ui:
     continue-on-error: true
-    uses: WyattAu/engineering-standards/.github/workflows/rust-kit.yml@main
+    uses: WyattAu/engineering-standards/.github/workflows/rust-kit.yml@kit-v1
     with:
       tier: c
       package: civit-ui

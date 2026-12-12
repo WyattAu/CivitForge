@@ -29,6 +29,10 @@ jobs:
   build-and-push:
     name: Build and Push Image
     runs-on: ubuntu-latest
+    permissions:
+      attestations: write
+      id-token: write
+      contents: read
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
