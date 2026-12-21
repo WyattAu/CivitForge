@@ -59,7 +59,7 @@ wasm-bindgen = { version = "0.2", optional = true }
 gloo-timers = { version = "0.3", features = ["futures"], optional = true }
 urlencoding = "2"
 sha2 = "0.10"
-base64 = "0.22"
+base64 = "0.23"
 
 [dev-dependencies]
 wasm-bindgen-test = "0.3"

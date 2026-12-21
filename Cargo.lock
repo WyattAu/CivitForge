@@ -933,7 +933,7 @@ dependencies = [
 name = "civit-auth"
 version = "3.2.0"
 dependencies = [
- "base64 0.22.1",
+ "base64 0.23.1",
  "chrono",
  "civit-db",
  "civit-shared",
@@ -1031,7 +1031,7 @@ dependencies = [
  "async-trait",
  "axum 0.8.9",
  "axum-server",
- "base64 0.22.1",
+ "base64 0.23.1",
  "bytes",
  "chrono",
  "civit-auth",
@@ -1097,7 +1097,7 @@ version = "3.2.0"
 dependencies = [
  "anyhow",
  "axum 0.8.9",
- "base64 0.22.1",
+ "base64 0.23.1",
  "chrono",
  "criterion",
  "cryptkit",
@@ -1146,7 +1146,7 @@ dependencies = [
 name = "civit-federation"
 version = "3.2.0"
 dependencies = [
- "base64 0.22.1",
+ "base64 0.23.1",
  "chrono",
  "dashmap",
  "hex",
@@ -1169,7 +1169,7 @@ name = "civit-git"
 version = "3.2.0"
 dependencies = [
  "anyhow",
- "base64 0.22.1",
+ "base64 0.23.1",
  "chrono",
  "civit-db",
  "flate2",
@@ -1204,7 +1204,7 @@ name = "civit-runner"
 version = "3.2.0"
 dependencies = [
  "anyhow",
- "base64 0.22.1",
+ "base64 0.23.1",
  "bytes",
  "chrono",
  "clap",
@@ -1329,7 +1329,7 @@ dependencies = [
 name = "civit-ui"
 version = "3.2.0"
 dependencies = [
- "base64 0.22.1",
+ "base64 0.23.1",
  "chrono",
  "civit-shared",
  "console_error_panic_hook",
