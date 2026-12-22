@@ -49,15 +49,13 @@ impl CdcConfig {
     /// Derive a per-tenant configuration from a secret seed.
     pub fn from_seed(seed: &[u8]) -> Self {
         let mut gear_table = [0u64; 256];
-        let mut counter: u64 = 0;
-        for slot in gear_table.iter_mut() {
+        for (counter, slot) in gear_table.iter_mut().enumerate() {
             let mut h = Sha256::new();
             h.update(b"civitforge:gear-table:v1");
             h.update(seed);
-            h.update(counter.to_le_bytes());
+            h.update((counter as u64).to_le_bytes());
             let digest = h.finalize();
             *slot = u64::from_le_bytes(digest[..8].try_into().expect("8 bytes"));
-            counter += 1;
         }
         Self {
             min_size: DEFAULT_MIN_CHUNK,
